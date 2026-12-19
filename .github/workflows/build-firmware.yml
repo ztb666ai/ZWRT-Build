@@ -22,19 +22,23 @@ on:
         description: 'SG350H'
         type: boolean
         default: true
-      dev_zte_f7005tv3:
-        description: 'F7005TV3'
-        type: boolean
-        default: true
       dev_zte_f7005mv3:
         description: 'F7005MV3'
         type: boolean
-        default: true
+        default: false
+      dev_zte_g7615:
+        description: 'G7615'
+        type: boolean
+        default: true   
+      # ---------- 其他光猫 ----------
       dev_zte_g7615av5:
         description: 'G7615AV5'
         type: boolean
-        default: true
-      # ---------- 其他光猫 ----------
+        default: false
+      dev_zte_f7005tv3:
+        description: 'F7005TV3'
+        type: boolean
+        default: false
       dev_zte_g7615:
         description: 'G7615'
         type: boolean
