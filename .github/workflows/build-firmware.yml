@@ -25,7 +25,7 @@ on:
       dev_zte_f7005mv3:
         description: 'F7005MV3'
         type: boolean
-        default: false
+        default: true
       dev_zte_g7615:
         description: 'G7615'
         type: boolean
