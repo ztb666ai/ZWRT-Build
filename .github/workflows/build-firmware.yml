@@ -39,10 +39,6 @@ on:
         description: 'F7005TV3'
         type: boolean
         default: false
-      dev_zte_g7615:
-        description: 'G7615'
-        type: boolean
-        default: false
       dev_cmdc_hx5-9salite:
         description: 'HX5-9saLite'
         type: boolean
