@@ -1,10 +1,8 @@
 # ZWRT-Build
 
-![Build Firmware](https://github.com/cheneylaw/ZWRT-Build/actions/workflows/build-firmware.yml/badge.svg)
+基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **ZX279133 / **ZX279132 光猫自动编译仓库**。
 
-基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **ZX279133 光猫自动编译仓库**。
-
-这里不含任何上游源码，只放「怎么编」和「编哪些插件」。每次构建时实时拉取上游，打上本仓库的配置，产出可直接刷机的 ImmortalWrt 固件。
+这里不含任何上游源码，只放「怎么编」和「编哪些插件」。构建时实时拉取上游，打上本仓库的配置，产出可直接刷机的 ImmortalWrt 固件。
 
 ---
 
@@ -14,7 +12,7 @@
 
 - 源码永远是上游最新（或你指定的某个 ref），不持有副本，不存在 fork 同步冲突
 - 插件清单、外部包来源、构建参数全部在这里版本化管理
-- 构建产物发布在本仓库的 Releases，按机型分 tag，自动保留最近 3 次
+- 构建产物发布在本仓库的 Releases，按机型分 tag，自动保留最近 1 次
 
 ## 这不是什么
 
@@ -74,7 +72,7 @@ ZWRT-Build/
 
 ## 支持的机型
 
-上游 `target/linux/zte/image/` 目前定义了 **17 个机型**，**全部 17 台都已接入工作流**（都是勾选项），默认勾选前四台（SG350H / F7005TV3 / F7005MV3 / G7615AV5），一次构建全出这四台；其余按需点开。
+上游 `target/linux/zte/image/` 目前定义了 **17 个机型**，**全部 17 台都已接入工作流**（都是勾选项），默认勾选前3台（SG350H / F7005MV3 / G7615），一次构建全出这3台；其余按需点开。
 
 | 默认 | input | Profile | 机型 | 产物 |
 |:---:|---|---|---|---|
@@ -98,12 +96,6 @@ ZWRT-Build/
 
 定时构建编 `star_sg350h` + `zte_f7005mv3` + `zte_g7615`，3台并行、一次出齐；面板前3台就是这3台。
 
-> **G7615 V1 已恢复 PCIe/Wi-Fi 与 `sysupgrade.bin`**：上游 `next` 在 2026-12-14/15 合入 `a89eb08`、`356d446`、`ce48c36` 等提交，重新启用设备树中的 `pcie0/pcie1/msi0/msi1/woe`（仅 `pcie2/msi2` 仍为 `disabled`），修复 ZX279132 冷启动 PCIe AXI 挂死、WAN DHCP/端口同步与 PVT hwmon，并默认装配原生 MT7916 Wi-Fi（`kmod-mt7915e`、`kmod-mt7916-firmware`、`wpad-openssl`、`zte-wlan-caldata`）与 `zte-meshd`/`luci-app-zte-mesh`。上游目前仍把 G7615 V1 标为测试/未实机验证机型，刷机前请确认能自行救砖。
->
-> **带 Wi-Fi 的 PON 机型状态**：G7615AV5 已完成实机测试验收；F7615MV30 已实机验证刷机/Wi-Fi/USB，O5 待带纤实测；G7715V5 已实机验证持久化 NAND/PON/USB，Wi-Fi 7 QCN9224 仍待修复；其余带 Wi-Fi 机型（G7615、SK-D849N CU、F7615UV3b、F7615MV3、G7615V2）上游仍标测试/实机验证中。
->
-> **G7715V5 持久化 NAND 提示**：现已产出 `sysupgrade.bin` + `initramfs.itb`，但采用 16 MiB kernel + 217 MiB 全 UBI 布局，会覆盖原厂 `kernel2/rootfs2` 等分区，已无原厂双系统后路，刷前务必备份原厂固件。
-
 ### 接入一个新机型
 
 上游加了新机型时，在 `build-firmware.yml` 里改三处，缺一处就会“勾了不生效”：
@@ -113,16 +105,6 @@ ZWRT-Build/
 3. `prepare` 的 `run:` 里加 `[ "$D18" = "true" ] && list="$list zte_xxx"`
 
 `list` 里写的是 **Target Profile 名**，必须与 `target/linux/zte/image/**/*.mk` 中 `define Device/<名字>` 完全一致。写错不会静默出错，「写入基础配置」那步会用 `grep` 校验并在 2 分钟内报 `机型未生效`。
-
-### 关于输入页的排版
-
-GitHub 的 Run workflow 面板是按 input 顺序竖排的一列，无法分组或折叠。所以这里的做法是：
-
-- 按「默认勾选 → 其他光猫 → 路由器 → 开关」排序，常用的永远在最上面
-- description 全部压到一行以内（`SG350H · 211M UBI` 这种），避免每个选项占三行
-- 产品名放 description，Profile 名放 README，面板里保持干净
-
----
 
 ## 怎么触发
 
@@ -141,34 +123,6 @@ Actions → 左侧 `Build Firmware` → `Run workflow`，按需勾选：
 
 一个机型都不勾会直接 `::error::` 退出，不会偷偷回落到默认四台（回落只对定时触发生效）。
 
-**定时**
-
-默认每天两次，北京时间 **09:07** 和 **21:07**：
-
-```yaml
-  schedule:
-    - cron: '7 21 * * *'
-      timezone: "Asia/Shanghai"
-    - cron: '7 9 * * *'
-      timezone: "Asia/Shanghai"
-```
-
-改间隔只动这个 block：
-
-```yaml
-    - cron: '7 21 * * *'        # 每天 21:07（当前）
-    - cron: '7 21 */3 * *'      # 每 3 天 21:07
-    - cron: '7 21 * * 1'        # 每周一 21:07
-```
-
-三个要点：
-
-- `timezone` 填 IANA 时区名（`Asia/Shanghai`），cron 按该时区解释，**不用再自己换算 UTC**。如果哪天发现任务晚了 8 小时，先检查 `timezone`，别急着手动减 8。
-- 分钟故意写 `7` 而不是 `0`：整点是 `schedule` 最拥堵的时刻，容易被延迟几分钟甚至直接丢弃。
-- 写两条是为了容错：某一条被高负载丢弃时，另一条当天还有机会兜住。
-- `schedule` 只认默认分支上的 workflow 文件。
-
----
 
 ## 固定上游版本
 
@@ -201,10 +155,6 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279133-star_sg350h-initramfs.itb
 | `*-squashfs-sysupgrade.bin` | 系统内升级（LuCI「备份/刷写固件」或 `sysupgrade`） |
 | `*-initramfs.itb` | U-Boot / 原厂工具首次刷入、救砖 |
 
-**例外：ZTE F7615MV3 目前为 Stage-1，只出 `initramfs.itb`**（内存引导，不生成 `sysupgrade.bin`）。其余机型（含 G7615、G7715V5）均为两种齐全。
-
-`initramfs-factory.bin` 已由上游移除（kernel1 槽只有 31.5 MiB，装不下带大插件的 initramfs）。需要救砖场景请自备一份历史 factory 镜像长期保存。
-
 **保留策略**
 
 - Actions artifact：30 天
@@ -222,11 +172,7 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279133-star_sg350h-initramfs.itb
 
 默认管理地址 `192.168.1.1`，用户 `root`，密码按上游默认（空）。刷机有风险，务必保留原厂固件备份。
 
-**G7615 V1 补充**：上游已恢复 PCIe/Wi-Fi 与 `sysupgrade.bin`，但 G7615 V1 目前仍属上游测试/未实机验证机型。刷前做好救砖准备，刷入后首次登录立即修改密码并保留一份 `sysupgrade -b` 的配置备份。
-
----
-
-## 目前编入的内容
+## 编入的内容
 
 插件清单以 `plugins.conf` 为准，当前实际启用的内容包括：
 
@@ -240,34 +186,6 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279133-star_sg350h-initramfs.itb
 - **中文界面**：`CONFIG_LUCI_LANG_zh_Hans=y`，已启用包的中文翻译自动编入；`files/etc/config/luci` 中 `lang` 为 `auto`，按浏览器语言自动选择
 
 完整清单在每次 Release 的 `packages-<机型>.txt` 附件里，可逐项核对。`plugins.conf` 中仍保留 ZeroTier、Lucky、Argon、FlowProxy、LXC、Docker、fwupdate、dae 等注释项，需要时取消注释并在 `packages.extra.conf` / `feeds.extra.conf` 补齐来源即可。
-
----
-
-## 常见问题
-
-**`::error::插件 'xxx' 在配置里不存在`**
-
-三种可能：包名拼错；所在 feed 没装（检查 `feeds.conf.default`）；包在上游不存在（`upstream_ref` 太旧）。先跑 `check_only` 定位。
-
-**`::error::插件 'xxx' 存在但被关闭了`**
-
-依赖不满足，或与其它包冲突。多为第三方包对内核版本敏感（本仓库是 Linux 7.3）。
-
-**构建一小时才失败在 `target/linux/install`**
-
-多为镜像超出分区槽位。检查是否又把体积大的插件塞进了 initramfs 路径。
-
-**Release 创建 403**
-
-新仓库默认只读。Settings → Actions → General → Workflow permissions 改成 `Read and write permissions`。
-
-**上游改了 feed，缓存里是旧包**
-
-`dl + ccache` 现在是所有机型共享的一份缓存；遇到旧包时到 Actions → Caches 删除最新的 `zwrt-shared-*` 缓存即可，下一次构建会自动重建。
-
-**想用旧 fork 的产物**
-
-旧 fork 的 Release 不会自动迁移，链接会失效。需要历史版本请提前下载留档。
 
 ---
 
