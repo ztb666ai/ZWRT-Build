@@ -79,10 +79,10 @@ ZWRT-Build/
 | 默认 | input | Profile | 机型 | 产物 |
 |:---:|---|---|---|---|
 | ✅ | `dev_star_sg350h` | `star_sg350h` | STAR SG350H<br>*兼容 SG351 / SG350 v1.1* | sysupgrade + itb |
-| ✅ | `dev_zte_f7005tv3` | `zte_f7005tv3` | ZTE ZXHN F7005TV3<br>*中国电信 10G-EPON 无 Wi-Fi，2026-12-09 新增* | sysupgrade + itb |
 | ✅ | `dev_zte_f7005mv3` | `zte_f7005mv3` | ZTE ZXHN F7005MV3 | sysupgrade + itb |
-| | `dev_zte_g7615` | `zte_g7615` | ZTE ZXHN G7615<br>*上游已恢复 PCIe/Wi-Fi 与 sysupgrade，测试/未实机验证* | sysupgrade + itb |
-| ✅ | `dev_zte_g7615av5` | `zte_g7615av5` | ZTE ZXHN G7615AV5<br>*已实机测试验收（LAN/5GHz/2.5G/Combo PON）* | sysupgrade + itb |
+| ✅ | `dev_zte_g7615` | `zte_g7615` | ZTE ZXHN G7615<br>*上游已恢复 PCIe/Wi-Fi 与 sysupgrade，测试/PON口还没完善* | sysupgrade + itb |
+| | `dev_zte_f7005tv3` | `zte_f7005tv3` | ZTE ZXHN F7005TV3<br>*中国电信 10G-EPON 无 Wi-Fi，2026-12-09 新增* | sysupgrade + itb |
+| | `dev_zte_g7615av5` | `zte_g7615av5` | ZTE ZXHN G7615AV5<br>*已实机测试验收（LAN/5GHz/2.5G/Combo PON）* | sysupgrade + itb |
 | | `dev_cmdc_hx5-9salite` | `cmdc_hx5-9salite` | CMDC HX5-9saLite<br>*OEM F627 V6.0* | sysupgrade + itb |
 | | `dev_skyworth_sk-d840n` | `skyworth_sk-d840n` | Skyworth SK-D840N<br>*中国移动无 Wi-Fi ONU* | sysupgrade + itb |
 | | `dev_skyworth_sk-d849n-cu` | `skyworth_sk-d849n-cu` | Skyworth SK-D849N CU<br>*测试，未实机验证* | sysupgrade + itb |
@@ -96,7 +96,7 @@ ZWRT-Build/
 | | `dev_zte_zxslc-sr1010` | `zte_zxslc-sr1010` | ZTE ZXSLC SR1010 | sysupgrade + itb |
 | | `dev_zte_zxslc-sr1010-max` | `zte_zxslc-sr1010-max` | ZTE ZXSLC SR1010 Max | sysupgrade + itb |
 
-定时构建编 `star_sg350h` + `zte_f7005tv3` + `zte_f7005mv3` + `zte_g7615av5`，四台并行、一次出齐；面板前四台就是这四台。
+定时构建编 `star_sg350h` + `zte_f7005mv3` + `zte_g7615`，3台并行、一次出齐；面板前3台就是这3台。
 
 > **G7615 V1 已恢复 PCIe/Wi-Fi 与 `sysupgrade.bin`**：上游 `next` 在 2026-12-14/15 合入 `a89eb08`、`356d446`、`ce48c36` 等提交，重新启用设备树中的 `pcie0/pcie1/msi0/msi1/woe`（仅 `pcie2/msi2` 仍为 `disabled`），修复 ZX279132 冷启动 PCIe AXI 挂死、WAN DHCP/端口同步与 PVT hwmon，并默认装配原生 MT7916 Wi-Fi（`kmod-mt7915e`、`kmod-mt7916-firmware`、`wpad-openssl`、`zte-wlan-caldata`）与 `zte-meshd`/`luci-app-zte-mesh`。上游目前仍把 G7615 V1 标为测试/未实机验证机型，刷机前请确认能自行救砖。
 >
@@ -208,7 +208,7 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279133-star_sg350h-initramfs.itb
 **保留策略**
 
 - Actions artifact：30 天
-- Release：每个机型自动保留最近 3 次
+- Release：每个机型自动保留最近 1 次
 - Actions 缓存：所有机型共享一份 `dl + ccache` 缓存，只保留最近 1 份；旧版按机型拆分的 `dl-*` / `ccache-*` 缓存会被自动清理
 
 ---
@@ -277,7 +277,6 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279133-star_sg350h-initramfs.itb
 - 上游基线：[ImmortalWrt](https://github.com/immortalwrt/immortalwrt) / [OpenWrt](https://github.com/openwrt/openwrt)
 - 主题：[luci-theme-vantage](https://github.com/anothaDev/luci-theme-vantage)
 - 主题：[luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan)
-- 主题：[luci-theme-carbon](https://github.com/mrjoechen/luci-theme-carbon)
 
 各组件版权归原作者所有，遵循各自的许可证。
 
