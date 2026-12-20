@@ -734,8 +734,8 @@ jobs:
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      KEEP_ART: '3'
-      KEEP_REL: '3'
+      KEEP_ART: '2'
+      KEEP_REL: '1'
       # 共享 dl + ccache 缓存只留最近 1 份（单份约 3~5G，远低于 10G 仓库缓存上限）
       KEEP_CACHE: '1'
       DEVICES: ${{ needs.prepare.outputs.devices }}
