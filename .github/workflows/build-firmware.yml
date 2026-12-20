@@ -314,6 +314,8 @@ jobs:
         run: |
           set -euo pipefail
           cd "$BUILD_DIR/repo"
+          # change the default theme:
+          sed -i 's/+luci-theme-bootstrap/+luci-theme-design/g; s/default Bootstrap theme/Design theme/g' feeds/luci/collections/luci-light/Makefile
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
