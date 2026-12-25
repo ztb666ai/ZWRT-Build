@@ -490,7 +490,33 @@ jobs:
           echo
           echo "=== 已选中包总数: $(grep -c '^CONFIG_PACKAGE_.*=y' .config) ==="
           exit $rc
-
+      
+      - name: 禁用不需要的软件包
+        if: ${{ !inputs.check_only }}
+        run: |
+          set -euo pipefail
+          cd "$BUILD_DIR/repo"
+          echo ">>> 计划禁用: ${DISABLE_PACKAGES:-<无>}"
+          for name in $DISABLE_PACKAGES; do
+            [ -n "$name" ] || continue
+            sym="CONFIG_PACKAGE_${name}"
+            # 正确语法是 "# CONFIG_x is not set"，不是 "=n"
+            sed -i -E "s/^${sym}=(y|m)\$/# ${sym} is not set/" .config
+            grep -qE "^# ${sym} is not set\$" .config || echo "# ${sym} is not set" >> .config
+            echo " ✔ ${name}"
+          done
+          make defconfig
+          # defconfig 会把被其他已选包 select 的符号重新打开，必须复核
+          rc=0
+          for name in $DISABLE_PACKAGES; do
+            [ -n "$name" ] || continue
+            if grep -qE "^CONFIG_PACKAGE_${name}=(y|m)" .config; then
+              echo "::error::${name} 禁用失败（可能被其他已选包 select 依赖）"
+              rc=1
+            fi
+          done
+          exit $rc
+     
       - name: 写入版本号（含编译日期）
         if: ${{ !inputs.check_only }}
         run: |
