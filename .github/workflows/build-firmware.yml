@@ -547,7 +547,7 @@ jobs:
             fi
           done
           exit $rc
-     
+    
       - name: 写入版本号（含编译日期）
         if: ${{ !inputs.check_only }}
         run: |
