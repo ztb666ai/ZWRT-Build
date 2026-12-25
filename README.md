@@ -193,9 +193,6 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279133-star_sg350h-initramfs.itb
 
 - 源码与补丁：[fxfall/ZWRT](https://github.com/fxfall/ZWRT)
 - 上游基线：[ImmortalWrt](https://github.com/immortalwrt/immortalwrt) / [OpenWrt](https://github.com/openwrt/openwrt)
-- 主题：[luci-theme-vantage](https://github.com/anothaDev/luci-theme-vantage)
-- 主题：[luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan)
-
 各组件版权归原作者所有，遵循各自的许可证。
 
 ---
