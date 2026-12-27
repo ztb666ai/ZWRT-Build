@@ -296,6 +296,24 @@ jobs:
           echo "[i] 当前配置清单:"
           ls -l plugins*.conf packages.extra.conf feeds.extra.conf 2>/dev/null || true
 
+      - name: 覆盖内置插件包（pkgs/ overlay）
+        run: |
+          set -euo pipefail
+          cfg="$GITHUB_WORKSPACE/cfg"
+          cd "$BUILD_DIR/repo"
+          [ -d "$cfg/pkgs" ] || { echo "[i] 无 pkgs/ 目录，跳过"; exit 0; }
+          for d in "$cfg"/pkgs/*/; do
+            name=$(basename "$d")
+            mk=$(grep -rlx "PKG_NAME:=$name" package --include=Makefile 2>/dev/null | head -n1 || true)
+            if [ -z "$mk" ]; then
+              echo "::error::上游 package/ 中找不到 PKG_NAME:=$name（包被改名或删除，请更新 overlay）"
+              exit 1
+            fi
+            echo "[i] overlay $name -> $(dirname "$mk")"
+            rsync -a --delete "$d"/ "$(dirname "$mk")"/
+          done
+          echo "[OK] overlay 完成"
+          
       - name: 追加额外 feeds（可选）
         run: |
           set -euo pipefail
