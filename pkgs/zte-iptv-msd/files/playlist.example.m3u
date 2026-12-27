@@ -1,0 +1,25 @@
+#EXTM3U
+# zte-iptv-msd 内置播放器（/player）的频道列表。
+#
+# 默认读取本文件（/www/sh-iptv.m3u，即 uhttpd 站点根目录）。路径可配置：
+#   uci set zte_msd.main.playlist='/path/to/other.m3u'
+#   uci commit zte_msd && /etc/init.d/zte-iptv-msd reload
+# 只改文件内容无需重启，下次请求 /playlist.m3u 立即生效。
+#
+# 注意：本文件放在 /www 下，局域网内可直接下载（内容仅组播地址）。
+# 如需保密，把它移到 /etc/zte-iptv-msd/ 之类目录并同步修改 option playlist。
+#
+# 写法与普通 IPTV 的 M3U 完全一致：
+#   - rtp://<组播IP>:<端口>      由本机解包为 HTTP 单播
+#   - rtp://<组播IP>:<端口>?fcc=<FCC服务器IP>:<端口>  启用 FCC 快速换台
+#   - udp://<组播IP>:<端口>      纯 UDP 组播（非 RTP 封装）
+#   - rtsp://<host>:<端口>/<路径>  RTSP 单播（时移/回看）
+#   - http(s)://... 或 /路径      原样保留，由播放器直接访问
+# 播放器请求 /playlist.m3u 时，rtp/udp/rtsp 行会被自动改写成
+# http://<本机>:<端口>/rtp/... 形式，因此无需手工转换。
+#
+# 示例（把前缀的 # 去掉并替换成自己的地址即可）：
+# #EXTINF:-1 tvg-id="cctv1" tvg-name="CCTV-1" group-title="央视",CCTV-1 综合
+# rtp://239.255.0.1:5000
+# #EXTINF:-1 tvg-id="cctv2" tvg-name="CCTV-2" group-title="央视",CCTV-2 财经
+# rtp://239.255.0.2:5000?fcc=10.0.0.1:8000
