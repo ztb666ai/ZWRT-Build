@@ -437,19 +437,47 @@ jobs:
           # change the default theme
           sed -i 's/+luci-theme-bootstrap/+luci-theme-argon/g; s/default Bootstrap theme/Argon theme/g' feeds/luci/collections/luci-light/Makefile
           #sed -i 's/+luci-theme-bootstrap/+luci-theme-design/g; s/default Bootstrap theme/Design theme/g' feeds/luci/collections/luci-light/Makefile
+
+          # 机型所属子目标自适应（不按 ref 名硬编码）：
+          #   next / master：132 与 133 合并在 zx279133 子目标，Device/ 定义无 SUBTARGET 门控；
+          #   nnp：132/133 拆成两个子目标，ZX279132 机型（如 zte_g7615）的定义被
+          #        ifeq ($(SUBTARGET),zx279132) 包住，配置符号与产物目录都必须用 zx279132。
+          # 扫描 image 定义文件里该 Device/ 定义所处的门控，无门控则回退 zx279133。
+          ZT_SUBTARGET=""
+          shopt -s nullglob
+          for f in target/linux/zte/image/*.mk target/linux/zte/image/boards/*.mk target/linux/zte/image/boards/community/*.mk; do
+            hit=$(awk -v dev="${DEVICE}" '
+              /ifeq[[:space:]]*\([[:space:]]*\$\(SUBTARGET\)/ {
+                if (match($0, /zx2791[0-9][0-9]/)) cur = substr($0, RSTART, RLENGTH)
+              }
+              /^[[:space:]]*endif/ { cur = "" }
+              $0 ~ "^define Device/" dev "([[:space:]]|$)" {
+                if (cur != "") { print cur; exit }
+              }
+            ' "$f")
+            if [ -n "$hit" ]; then ZT_SUBTARGET="$hit"; break; fi
+          done
+          [ -n "$ZT_SUBTARGET" ] || ZT_SUBTARGET=zx279133
+          if [ ! -f "target/linux/zte/${ZT_SUBTARGET}/config-7.3" ]; then
+            echo "::error::探测到子目标 ${ZT_SUBTARGET}，但源码树里没有 target/linux/zte/${ZT_SUBTARGET}/config-7.3"
+            exit 1
+          fi
+          echo "[i] 机型 ${DEVICE} 所属子目标: ${ZT_SUBTARGET}（上游 ${UPSTREAM_REF}）"
+          echo "ZT_SUBTARGET=${ZT_SUBTARGET}" >> "$GITHUB_ENV"
+
           # CONFIG_CCACHE 依赖 CONFIG_DEVEL，两行必须同时写入，否则 make defconfig 会静默清掉 CCACHE
           cat > .config <<EOF
           CONFIG_TARGET_zte=y
-          CONFIG_TARGET_zte_zx279133=y
-          CONFIG_TARGET_zte_zx279133_DEVICE_${DEVICE}=y
+          CONFIG_TARGET_zte_${ZT_SUBTARGET}=y
+          CONFIG_TARGET_zte_${ZT_SUBTARGET}_DEVICE_${DEVICE}=y
           CONFIG_LUCI_LANG_zh_Hans=y
           CONFIG_DEVEL=y
           CONFIG_CCACHE=y
           EOF
           make defconfig
-          grep -q "^CONFIG_TARGET_zte_zx279133_DEVICE_${DEVICE}=y" .config \
-            || { echo "::error::机型 ${DEVICE} 未生效：名称拼错，或当前源码还没有这个机型（先 Sync fork）"; exit 1; }
-          echo "[OK] 机型: ${DEVICE}，默认包 $(grep -c '^CONFIG_PACKAGE_.*=y' .config) 个"
+          grep -q "^CONFIG_TARGET_zte_${ZT_SUBTARGET}_DEVICE_${DEVICE}=y" .config \
+            || { echo "::error::机型 ${DEVICE} 未生效（子目标 ${ZT_SUBTARGET}）：名称拼错，或当前源码还没有这个机型（先 Sync fork）"; exit 1; }
+          echo "[OK] 机型: ${DEVICE} @ ${ZT_SUBTARGET}，默认包 $(grep -c '^CONFIG_PACKAGE_.*=y' .config) 个"
 
       - name: 应用插件清单
         run: |
@@ -599,7 +627,7 @@ jobs:
           cd "$BUILD_DIR/repo"
           echo "=== df -h ==="; df -h / /mnt || true
           echo "=== du ==="; du -sh build_dir dl staging_dir bin 2>/dev/null || true
-          echo "=== 产物 ==="; find bin/targets/zte/zx279133 -maxdepth 1 -type f -printf '%s\t%p\n' 2>/dev/null | sort -n || true
+          echo "=== 产物 ==="; find bin/targets/zte/${ZT_SUBTARGET} -maxdepth 1 -type f -printf '%s\t%p\n' 2>/dev/null | sort -n || true
 
       - name: 收集产物
         if: ${{ !inputs.check_only }}
@@ -612,7 +640,7 @@ jobs:
 
           mkdir -p upload
           shopt -s nullglob
-          files=(bin/targets/zte/zx279133/*.bin bin/targets/zte/zx279133/*.itb)
+          files=(bin/targets/zte/${ZT_SUBTARGET}/*.bin bin/targets/zte/${ZT_SUBTARGET}/*.itb)
           if [ ${#files[@]} -eq 0 ]; then
             echo "::error::未找到固件产物，编译可能未真正完成"; exit 1
           fi
@@ -631,7 +659,7 @@ jobs:
             esac
           done
 
-          for f in bin/targets/zte/zx279133/*.manifest bin/targets/zte/zx279133/*.sha256sums; do
+          for f in bin/targets/zte/${ZT_SUBTARGET}/*.manifest bin/targets/zte/${ZT_SUBTARGET}/*.sha256sums; do
             [ -f "$f" ] && cp -v "$f" upload/
           done
           cp .config "upload/config-${DEVICE}.txt"
