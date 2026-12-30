@@ -9,7 +9,7 @@ on:
   #   每天 21:07        '7 21 * * *'
   #   每 3 天           '7 21 */3 * *'
   #   每周一 21:07      '7 21 * * 1'
-  # 定时跑时用的是下面「默认被选中」的四台机型
+  # 定时跑时用的是下面「默认被选中」的三台机型
   schedule:
     - cron: '27 3 */2 * *'
       timezone: "Asia/Shanghai"
@@ -88,6 +88,108 @@ on:
         description: 'SR1010 Max'
         type: boolean
         default: false
+      # ---------- NoWiFi 变体（ZX279132，上游 master 独立子目标） ----------
+      dev_zte_g7615-nowifi:
+        description: 'G7615 NoWiFi (ZX279132)'
+        type: boolean
+        default: false
+      dev_zte_g7615a-nowifi:
+        description: 'G7615A NoWiFi (ZX279132)'
+        type: boolean
+        default: false
+      dev_zte_hx5_fm1pro-nowifi:
+        description: 'HX5-FM1Pro NoWiFi (ZX279132)'
+        type: boolean
+        default: false
+      dev_cmdc_hx5-fm1pro-nowifi:
+        description: 'CMDC HX5-FM1Pro NoWiFi (ZX279132)'
+        type: boolean
+        default: false
+      dev_zte_g100-nowifi:
+        description: 'G100 NoWiFi (ZX279132)'
+        type: boolean
+        default: false
+      # ---------- NoWiFi 变体（ZX279133） ----------
+      dev_cmcc_fxm6000-nowifi:
+        description: 'FXM6000 NoWiFi'
+        type: boolean
+        default: false
+      dev_cmdc_dcmg150-nowifi:
+        description: 'DCMG150 NoWiFi'
+        type: boolean
+        default: false
+      dev_skyworth_sk-d847n-nowifi:
+        description: 'SK-D847N NoWiFi'
+        type: boolean
+        default: false
+      dev_skyworth_sk-d849l-nowifi:
+        description: 'SK-D849L NoWiFi'
+        type: boolean
+        default: false
+      dev_skyworth_sk-d849n-cu-nowifi:
+        description: 'SK-D849N CU NoWiFi'
+        type: boolean
+        default: false
+      dev_star_sg659hz-nowifi:
+        description: 'SG659HZ NoWiFi'
+        type: boolean
+        default: false
+      dev_zte_f7615mv3-nowifi:
+        description: 'F7615MV3 NoWiFi'
+        type: boolean
+        default: false
+      dev_zte_f7615mv30-nowifi:
+        description: 'F7615MV30 NoWiFi'
+        type: boolean
+        default: false
+      dev_zte_f7615tv3-nowifi:
+        description: 'F7615TV3 NoWiFi'
+        type: boolean
+        default: false
+      dev_zte_f7615uv3b-nowifi:
+        description: 'F7615UV3b NoWiFi'
+        type: boolean
+        default: false
+      dev_zte_g100l-cu-nowifi:
+        description: 'G100L CU NoWiFi'
+        type: boolean
+        default: false
+      dev_zte_g100p-17n3-256m-nowifi:
+        description: 'G100P-17N3 256M NoWiFi'
+        type: boolean
+        default: false
+      dev_zte_g100s-17n3-nowifi:
+        description: 'G100S-17N3 NoWiFi'
+        type: boolean
+        default: false
+      dev_zte_g1615-cmcc-nowifi:
+        description: 'G1615 CMCC NoWiFi'
+        type: boolean
+        default: false
+      dev_zte_g7606v6-nowifi:
+        description: 'G7606V6 NoWiFi'
+        type: boolean
+        default: false
+      dev_zte_g7611v2-nowifi:
+        description: 'G7611V2 NoWiFi'
+        type: boolean
+        default: false
+      dev_zte_g7615av5-nowifi:
+        description: 'G7615AV5 NoWiFi'
+        type: boolean
+        default: false
+      dev_zte_g7615v2-nowifi:
+        description: 'G7615V2 NoWiFi'
+        type: boolean
+        default: false
+      dev_zte_g7715v5-nowifi:
+        description: 'G7715V5 NoWiFi'
+        type: boolean
+        default: false
+      dev_zte_zxslc-sr7420-nowifi:
+        description: 'SR7420 NoWiFi'
+        type: boolean
+        default: false
       # ---------- 开关 ----------
       release:
         description: '编译成功后创建 Release'
@@ -100,7 +202,7 @@ on:
         type: boolean
         default: false
       upstream_ref:
-        description: '上游 ref（留空用 vars.UPSTREAM_REF 或 next 或 nnp）'
+        description: '上游 ref（留空用 vars.UPSTREAM_REF 或 master）'
         required: false
         type: string
         default: ''
@@ -149,6 +251,31 @@ jobs:
           D15: ${{ inputs.dev_zte_zxslc-sr1010-max }}
           D16: ${{ inputs.dev_zte_f7615mv3 }}
           D17: ${{ inputs.dev_zte_f7615mv30 }}
+          D18: ${{ inputs.dev_zte_g7615-nowifi }}
+          D19: ${{ inputs.dev_zte_g7615a-nowifi }}
+          D20: ${{ inputs.dev_zte_hx5_fm1pro-nowifi }}
+          D21: ${{ inputs.dev_cmdc_hx5-fm1pro-nowifi }}
+          D22: ${{ inputs.dev_zte_g100-nowifi }}
+          D23: ${{ inputs.dev_cmcc_fxm6000-nowifi }}
+          D24: ${{ inputs.dev_cmdc_dcmg150-nowifi }}
+          D25: ${{ inputs.dev_skyworth_sk-d847n-nowifi }}
+          D26: ${{ inputs.dev_skyworth_sk-d849l-nowifi }}
+          D27: ${{ inputs.dev_skyworth_sk-d849n-cu-nowifi }}
+          D28: ${{ inputs.dev_star_sg659hz-nowifi }}
+          D29: ${{ inputs.dev_zte_f7615mv3-nowifi }}
+          D30: ${{ inputs.dev_zte_f7615mv30-nowifi }}
+          D31: ${{ inputs.dev_zte_f7615tv3-nowifi }}
+          D32: ${{ inputs.dev_zte_f7615uv3b-nowifi }}
+          D33: ${{ inputs.dev_zte_g100l-cu-nowifi }}
+          D34: ${{ inputs.dev_zte_g100p-17n3-256m-nowifi }}
+          D35: ${{ inputs.dev_zte_g100s-17n3-nowifi }}
+          D36: ${{ inputs.dev_zte_g1615-cmcc-nowifi }}
+          D37: ${{ inputs.dev_zte_g7606v6-nowifi }}
+          D38: ${{ inputs.dev_zte_g7611v2-nowifi }}
+          D39: ${{ inputs.dev_zte_g7615av5-nowifi }}
+          D40: ${{ inputs.dev_zte_g7615v2-nowifi }}
+          D41: ${{ inputs.dev_zte_g7715v5-nowifi }}
+          D42: ${{ inputs.dev_zte_zxslc-sr7420-nowifi }}
         run: |
           set -euo pipefail
           list=""
@@ -169,6 +296,31 @@ jobs:
           [ "$D15" = "true" ] && list="$list zte_zxslc-sr1010-max"
           [ "$D16" = "true" ] && list="$list zte_f7615mv3"
           [ "$D17" = "true" ] && list="$list zte_f7615mv30"
+          [ "$D18"  = "true" ] && list="$list zte_g7615-nowifi"
+          [ "$D19"  = "true" ] && list="$list zte_g7615a-nowifi"
+          [ "$D20"  = "true" ] && list="$list zte_hx5_fm1pro-nowifi"
+          [ "$D21"  = "true" ] && list="$list cmdc_hx5-fm1pro-nowifi"
+          [ "$D22"  = "true" ] && list="$list zte_g100-nowifi"
+          [ "$D23"  = "true" ] && list="$list cmcc_fxm6000-nowifi"
+          [ "$D24"  = "true" ] && list="$list cmdc_dcmg150-nowifi"
+          [ "$D25"  = "true" ] && list="$list skyworth_sk-d847n-nowifi"
+          [ "$D26"  = "true" ] && list="$list skyworth_sk-d849l-nowifi"
+          [ "$D27"  = "true" ] && list="$list skyworth_sk-d849n-cu-nowifi"
+          [ "$D28"  = "true" ] && list="$list star_sg659hz-nowifi"
+          [ "$D29"  = "true" ] && list="$list zte_f7615mv3-nowifi"
+          [ "$D30"  = "true" ] && list="$list zte_f7615mv30-nowifi"
+          [ "$D31"  = "true" ] && list="$list zte_f7615tv3-nowifi"
+          [ "$D32"  = "true" ] && list="$list zte_f7615uv3b-nowifi"
+          [ "$D33"  = "true" ] && list="$list zte_g100l-cu-nowifi"
+          [ "$D34"  = "true" ] && list="$list zte_g100p-17n3-256m-nowifi"
+          [ "$D35"  = "true" ] && list="$list zte_g100s-17n3-nowifi"
+          [ "$D36"  = "true" ] && list="$list zte_g1615-cmcc-nowifi"
+          [ "$D37"  = "true" ] && list="$list zte_g7606v6-nowifi"
+          [ "$D38"  = "true" ] && list="$list zte_g7611v2-nowifi"
+          [ "$D39"  = "true" ] && list="$list zte_g7615av5-nowifi"
+          [ "$D40"  = "true" ] && list="$list zte_g7615v2-nowifi"
+          [ "$D41"  = "true" ] && list="$list zte_g7715v5-nowifi"
+          [ "$D42"  = "true" ] && list="$list zte_zxslc-sr7420-nowifi"
 
           # 回落只对定时触发生效：手动触发全不勾是「没想好」，不是「要默认四台」
           # list="star_sg350h zte_f7005mv3 zte_g7615"
@@ -214,7 +366,7 @@ jobs:
       TZ: Asia/Shanghai
 #      DISABLE_PACKAGES: ${{ inputs.disable_packages || 'luci-proto-wireguard' }}
       UPSTREAM_REPO: fxfall/ZWRT
-      UPSTREAM_REF: ${{ inputs.upstream_ref || vars.UPSTREAM_REF || 'nnp' }}
+      UPSTREAM_REF: ${{ inputs.upstream_ref || vars.UPSTREAM_REF || 'master' }}
       # ccache 加速：按内容校验编译器，避免每次 runner 重建工具链导致 mtime 变化使缓存失效
       CCACHE_COMPILERCHECK: content
       CCACHE_SLOPPINESS: file_macro,locale,time_macros
@@ -463,13 +615,33 @@ jobs:
           #sed -i 's/+luci-theme-bootstrap/+luci-theme-argon/g; s/default Bootstrap theme/Argon theme/g' feeds/luci/collections/luci-light/Makefile
           sed -i 's/+luci-theme-bootstrap/+luci-theme-design/g; s/default Bootstrap theme/Design theme/g' feeds/luci/collections/luci-light/Makefile
 
-          # 机型所属子目标自适应（不按 ref 名硬编码）：
-          #   next / master：132 与 133 合并在 zx279133 子目标，Device/ 定义无 SUBTARGET 门控；
-          #   nnp：132/133 拆成两个子目标，ZX279132 机型（如 zte_g7615）的定义被
-          #        ifeq ($(SUBTARGET),zx279132) 包住，配置符号与产物目录都必须用 zx279132。
-          # 扫描 image 定义文件里该 Device/ 定义所处的门控，无门控则回退 zx279133。
+          # 机型所属子目标自适应（master 已把 ZX279132 / ZX279133 拆成两个独立子目标）：
+          #   1. image/Makefile 的 ZX279132_COMMUNITY_MKS 清单中列出的社区 .mk → zx279132
+          #      （如 zte_g7615a-nowifi、zte_hx5_fm1pro-nowifi、cmdc_hx5-fm1pro-nowifi、zte_g100-nowifi）
+          #   2. image/*.mk 中 ifeq ($(SUBTARGET),...) 门控下的 Device/ 定义 → 对应子目标
+          #      （pon-onus.mk 中的 zte_g7615 / zte_g7615-nowifi 属于 zx279132）
+          #   3. 其余（routers.mk 与未门控社区机型）→ zx279133
           ZT_SUBTARGET=""
           shopt -s nullglob
+          z132_mks=$(awk '
+            /^ZX279132_COMMUNITY_MKS[[:space:]]*:?=/ { in_list=1; next }
+            in_list && /^$/ { in_list=0 }
+            in_list {
+              while (match($0, /[A-Za-z0-9_\/.-]+\.mk/)) {
+                print substr($0, RSTART, RLENGTH)
+                $0 = substr($0, RSTART + RLENGTH)
+              }
+            }
+          ' target/linux/zte/image/Makefile)
+          for rel in $z132_mks; do
+            f="${rel#/}"
+            [ -f "$f" ] || f="target/linux/zte/image/${rel##*/}"
+            if [ -f "$f" ] && grep -Eq "^define Device/${DEVICE}([[:space:]]|$)" "$f"; then
+              ZT_SUBTARGET=zx279132
+              break
+            fi
+          done
+          if [ -z "$ZT_SUBTARGET" ]; then
           for f in target/linux/zte/image/*.mk target/linux/zte/image/boards/*.mk target/linux/zte/image/boards/community/*.mk; do
             hit=$(awk -v dev="${DEVICE}" '
               /ifeq[[:space:]]*\([[:space:]]*\$\(SUBTARGET\)/ {
@@ -482,6 +654,7 @@ jobs:
             ' "$f")
             if [ -n "$hit" ]; then ZT_SUBTARGET="$hit"; break; fi
           done
+          fi
           [ -n "$ZT_SUBTARGET" ] || ZT_SUBTARGET=zx279133
           if [ ! -f "target/linux/zte/${ZT_SUBTARGET}/config-7.3" ]; then
             echo "::error::探测到子目标 ${ZT_SUBTARGET}，但源码树里没有 target/linux/zte/${ZT_SUBTARGET}/config-7.3"
@@ -491,18 +664,28 @@ jobs:
           echo "ZT_SUBTARGET=${ZT_SUBTARGET}" >> "$GITHUB_ENV"
 
           # CONFIG_CCACHE 依赖 CONFIG_DEVEL，两行必须同时写入，否则 make defconfig 会静默清掉 CCACHE
+          # 含 '-' 的 profile（如 zte_g7615-nowifi）在 Kconfig 里可能被规范化成 '_'，
+          # 首次校验失败时自动改用下划线符号重试一次
+          DEV_SYM="${DEVICE}"
           cat > .config <<EOF
           CONFIG_TARGET_zte=y
           CONFIG_TARGET_zte_${ZT_SUBTARGET}=y
-          CONFIG_TARGET_zte_${ZT_SUBTARGET}_DEVICE_${DEVICE}=y
+          CONFIG_TARGET_zte_${ZT_SUBTARGET}_DEVICE_${DEV_SYM}=y
           CONFIG_LUCI_LANG_zh_Hans=y
           CONFIG_DEVEL=y
           CONFIG_CCACHE=y
           EOF
           make defconfig
-          grep -q "^CONFIG_TARGET_zte_${ZT_SUBTARGET}_DEVICE_${DEVICE}=y" .config \
-            || { echo "::error::机型 ${DEVICE} 未生效（子目标 ${ZT_SUBTARGET}）：名称拼错，或当前源码还没有这个机型（先 Sync fork）"; exit 1; }
-          echo "[OK] 机型: ${DEVICE} @ ${ZT_SUBTARGET}，默认包 $(grep -c '^CONFIG_PACKAGE_.*=y' .config) 个"
+          if ! grep -q "^CONFIG_TARGET_zte_${ZT_SUBTARGET}_DEVICE_${DEV_SYM}=y" .config \
+             && [ "$DEV_SYM" != "${DEV_SYM//-/_}" ]; then
+            DEV_SYM="${DEV_SYM//-/_}"
+            sed -i "s/^CONFIG_TARGET_zte_${ZT_SUBTARGET}_DEVICE_.*=y$/CONFIG_TARGET_zte_${ZT_SUBTARGET}_DEVICE_${DEV_SYM}=y/" .config
+            make defconfig
+          fi
+          grep -q "^CONFIG_TARGET_zte_${ZT_SUBTARGET}_DEVICE_${DEV_SYM}=y" .config \
+            || { echo "::error::机型 ${DEVICE} 未生效（子目标 ${ZT_SUBTARGET}，符号 ${DEV_SYM}）：名称拼错，或当前源码还没有这个机型（先 Sync fork）"; exit 1; }
+          echo "ZT_DEVICE_CONFIG=${DEV_SYM}" >> "$GITHUB_ENV"
+          echo "[OK] 机型: ${DEVICE} @ ${ZT_SUBTARGET}（符号 ${DEV_SYM}），默认包 $(grep -c '^CONFIG_PACKAGE_.*=y' .config) 个"
 
       - name: 应用插件清单
         run: |
@@ -768,12 +951,18 @@ jobs:
             # G7615 V1 上游已恢复 PCIe/Wi-Fi 与 sysupgrade，但上游仍标注测试/未实机验证
             if [ "${DEVICE}" = "zte_g7615" ]; then
               echo
-              echo "> **G7615 V1 注意**：上游 \`next\` 已恢复 G7615 V1 的 PCIe/Wi-Fi 与 \`sysupgrade.bin\` 产出，修复了冷启动 PCIe AXI hang、WAN DHCP/端口同步与 PVT hwmon，并默认装配原生 MT7916 Wi-Fi（mt76）与 zte-meshd。上游目前仍将其标注为测试/未实机验证机型，刷机前请确认能自行救砖并保留原厂固件备份。"
+              echo "> **G7615 V1 注意**：上游 \`master\`（\`zx279132\` 子目标）已恢复 G7615 V1 的 PCIe/Wi-Fi 与 \`sysupgrade.bin\` 产出，修复了冷启动 PCIe AXI hang、WAN DHCP/端口同步与 PVT hwmon，并默认装配原生 MT7916 Wi-Fi（mt76）与 zte-meshd。上游目前仍将其标注为测试/未实机验证机型，刷机前请确认能自行救砖并保留原厂固件备份。"
             fi
             if [ "${DEVICE}" = "zte_g7715v5" ]; then
               echo
               echo "> **G7715V5 注意**：本固件改用持久化 NAND UBI 布局（16 MiB kernel + 217 MiB UBI），会覆盖原厂 kernel2/rootfs2 等分区，已无原厂双系统后路，刷前务必备份原厂固件。Wi-Fi 7（QCN9224）驱动仍待上游修复。"
             fi
+            case "${DEVICE}" in
+              *-nowifi)
+                echo
+                echo "> **NoWiFi 变体注意**：该变体禁用 PCIe / Wi-Fi 驱动与供电以降低功耗，不带无线功能；\`BOARD_NAME\` 与普通版相同，固件文件名与 profile 带 \`-nowifi\`。"
+                ;;
+            esac
             if [ "${DEVICE}" = "zte_f7615mv3" ]; then
               echo
               echo "> **F7615MV3 注意**：当前为 Stage-1，仅产出内存引导的 \`initramfs.itb\`，不生成 \`sysupgrade.bin\`，暂不适合直接刷入 NAND。"
