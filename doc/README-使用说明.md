@@ -1,57 +1,52 @@
 # ZWRT nnp 分支 PON 修复说明（G7615 / ZX279132）
 
-## 当前状态（2026-12-30 更新）
+## 现场真实配置（2026-12-30 16:36 实机只读核对）
 
-- 上游 `fxfall/ZWRT@nnp` 已推进到 `8f5f4afd`，提交 `cc38aedb` 原生加入了 ZX279132/133 的 10G-EPON（Sym/Asym）与 1G-EPON 支持（含 MAC 初始化、TOP_INT_MASK、churning、GET_EPON_INFO、SET_DATAPATH 等）。
-- **因此已删除旧的 `patches/0001-nnp-pon-port-EPON-MAC-init-and-state-from-next.patch`**：它基于 `02d5a7c1`，在新上游上 `git apply` 会失败，且功能已被上游覆盖。
-- 本仓库工作流 `.github/workflows/build-firmware.yml` 仍保留「应用本地源码补丁（patches/*.patch）」步骤；`patches/` 为空时会打印 `[i] 无本地源码补丁，跳过`，可正常构建。
-
-## 本仓库现有文件
-
-| 路径 | 用途 |
-|---|---|
-| `.github/workflows/build-firmware.yml` | 已加入「应用本地源码补丁（patches/*.patch）」步骤（对应 `doc/0002-ZWRT-Build-inject-patches.patch`，已合入，无需手动打） |
-| `patches/0001-fix-nnp-132-xgpon-serdes-profile.patch` | 修正 `nnp` 中 ZX279132 XG-PON SerDes profile 的两个错抄字（基线 `8f5f4afd`）；仅影响 `xgpon` 模式 |
-| `doc/ISSUE-nnp-EPON-PON-not-working-G7615.md` | 早期 EPON 故障的历史 Issue 文稿（已脱敏，上游已修复 EPON） |
-| `doc/0002-ZWRT-Build-inject-patches.patch` | 工作流改动的标准补丁留档 |
-| `doc/README-使用说明.md` | 本文件 |
-
-## 关键排查结论：配置模式必须与线路一致
-
-用户这台 G7615 在 `next` 分支上的可用配置是：
+上海电信 10G-EPON 非对称，**不是 XG-PON**：
 
 ```
 /etc/config/pon:  option mode '10gepon_asym'
                   option loid '0094768334'
 ```
 
-刷 `nnp` 后若配置变成 `option mode 'xgpon'` 且 LOID 为空，即使驱动完全正常也无法在该 10G-EPON 线路上完成注册，会停在 `O3 (Serial_Number)`、`ploam_rx=0`、`irq=0`。**刷机后请确认 `/etc/config/pon` 保持 `mode='10gepon_asym'` 与有效 LOID**，不要被默认配置或覆盖脚本改掉。
+当前运行 `next`（`25.12-SNAPSHOT-261229-0212`，`npu-pon`）在线状态：
 
-## XG-PON profile 补丁说明
+- `10gepon -> EPON_LINK_UP (init=1, stage=ready, tx_laser=1)`，`service_ready=1`，`assigned_llid=0x007d`，`auth=authenticated`
+- 校准 `bob_GN28L95_epon.bin`（`calib_requested_mode=epon`），SN `ZTEGD4794D04`
+- `RX=-24.09 dBm TX=0.98 dBm Bias=13.45 mA`，`LOS=0 OPSD=1 PLL=1 CDR=1 SYNC=1`
+- `pon_top_68=0x61a8811a`、`pon_top_6c=0x00000bd8`、`pon_top_44=0xfffffaff`、`irq=3`
+- dmesg：`ZTE PON initialized (mode=1, mac_mode=4, seq=zx279132-an1, pll_stat=0xf98bb9f, rx_stat=0x706)`
 
-上游 `package/kernel/nnp/src/nnp_pon_serdes.c` 的 `nnp_132_xgpon_prof[49]` 有 2 个字与 `next` 分支的 `zx279132_pon_xgpon_profile[49]` 不一致（其余 47 字完全一致，其他 5 种模式也完全一致）：
+## 对先前误判的更正
 
-| 字（寄存器） | `next`（正确） | `nnp`（错误） |
-|---|---|---|
-| `[8]`（`0x20`） | `0x8f000300` | `0x8f000500`（抄自 10G-EPON 系列） |
-| `[11]`（`0x2c`） | `0x000000ab` | `0x00000aa8`（抄自 10G-EPON 系列） |
+`zte-pon-diag-20261229-233337` 里出现的 `option mode 'xgpon'`、空 LOID、`bob_GN28L95_gpon.bin`、`O3 (Serial_Number)`、`TX=-11.18 dBm Bias=0.00 mA`，来自 12-29 23:32 的一次 XG-PON 试探及其历史诊断包，**不是运营商线路配置**，不能据此判断 10G-EPON 故障。
 
-这会让 XG-PON 的 SerDes 按错误的速率/CDR 配置运行，导致收不到下行 PLOAM、始终 O3。补丁已通过 `git apply --check`（基线 `8f5f4afd`）。如果只用 `10gepon_asym`，删掉该补丁也不影响。
+据此提交的 `patches/0001-fix-nnp-132-xgpon-serdes-profile.patch` 只改 `nnp_132_xgpon_prof` 的两个字，在 `10gepon_asym` 路径上完全不会被使用，**已删除**。
 
-## 手工触发构建
+## 真正的故障原因
 
-1. 打开 https://github.com/ztb666ai/ZWRT-Build/actions/workflows/build-firmware.yml，点 **Run workflow**。
-2. 上游 ref 保持 `nnp`，机型只勾 `G7615` 先验单机型。
-3. 构建日志应出现 `[i] git apply 0001-fix-nnp-132-xgpon-serdes-profile.patch` 与 `[OK] 已应用 1 个补丁`。
+`zte-pon-diag-20261229-233755`（12-29 23:37，`mode=10gepon_asym`、LOID `0094768334`、校准 `bob_GN28L95_epon.bin`）显示：
 
-## 刷机后只读验证
+- `SYNC=0`、`dn_sync=0x0`、MPCP/OAM/OMCI/irq 全 0，`EPON_WAIT_LINK`
+- `RX=-24.20 dBm`（下行光与 `next` 一致），但 `TX=-8.59 dBm Bias=0.00 mA`（发射未打开）
+- `pon_top_68=0x61a8015c`、`pon_top_6c=0x00025f80`、`pon_top_44=0xffffffff`（与 `next` 正常值不符）
+- SerDes/PLL：`serdes_00=0x2af8c874`、`pll=0xf98bb9f`、`rx=0x706`，与 `next` 一致 → 光路与底层时钟无问题
 
-- `cat /etc/config/pon`：确认 `mode='10gepon_asym'`、`loid` 为运营商开通值；
-- `zte-ponctl status --json`：关注 `onu_state`（应为 `EPON_LINK_UP` / `O5`）、`service_ready`、`irq_cnt`、`epon.mpcp_rx_disgate`、`rx_oam_cnt`；
-- `cat /sys/kernel/debug/zx279133_pon/hw_regs`：`pon_top_68` 低 16 位应见 `811a`、`pon_top_6c=00000bd8`、`pon_top_44=fffffaff`；
-- `ip -d link show pon`：`carrier` 应为 `1`。
+时间线上，上游 `fxfall/ZWRT@nnp` 直到 `cc38aedb`（2026-12-30 13:16 CST）才原生加入 ZX279132/133 的 10G-EPON（Sym/Asym）与 1G-EPON 支持。上述诊断包来自该提交之前，驱动缺少 EPON MAC 初始化/连接/轮询/中断路径，所以停在 `EPON_WAIT_LINK`。**是 nnp 源码问题，不是现场配置或光路问题。**
 
-## 注意事项
+## 当前方案
 
-- 刷机前照常备份 `parameter tags` / `wlan` 校准分区并保留救砖手段。
-- 若构建或实机验证仍有问题，把脱敏后的 `dmesg | grep -i pon` 与 `zte-ponctl status --json` 发回继续迭代。
+1. 上游 `cc38aedb` 已原生实现 `nnp_pon_epon_hw_init_locked()`（写入 `0x68` 低16位 `0x811a`、`0x6c=0x00000bd8`、`0x180000=0x010040cb`）、`nnp_pon_epon_set_connect_locked()`、`nnp_pon_poll_epon_locked()`、中断掩码与 `GET_EPON_INFO`，与 `next` 正常寄存器一致。**不需要再打任何本地源码补丁。**
+2. 本仓库 `patches/` 已清空；`.github/workflows/build-firmware.yml` 保留的补丁注入步骤在目录为空时会输出 `[i] 无本地源码补丁，跳过`，无需再修改 yml。
+3. 手工触发 Action：上游 ref 选 `nnp`，机型只勾 `G7615`。
+4. 刷机保持 `/etc/config/pon` 为 `mode='10gepon_asym'` + `loid='0094768334'`，不要改成 `xgpon`、不要清空 LOID。
+5. 刷机前照常备份 `parameter tags` / `wlan` 校准分区并保留救砖手段。
+
+## 刷机后验证
+
+- `cat /etc/config/pon`：确认 `10gepon_asym` 与 LOID 仍在
+- `zte-ponctl status` / `zte-pon-debug`：期望 `10gepon -> EPON_LINK_UP`、`service_ready=1`、`assigned_llid` 非 `0x03ff`、`auth=authenticated`、`SYNC=1`、`irq>0`、MPCP/OAM 计数增长、`Bias` 约 13 mA、`TX` 约 1 dBm
+- `cat /sys/kernel/debug/zx279133_pon/hw_regs`：`pon_top_68` 低16位 `811a`、`pon_top_6c=00000bd8`、`pon_top_44=fffffaff`
+- `ip -d link show pon`：`carrier=1`，`pon.51`/`pon.85` 正常
+
+若仍失败，请提供 `10gepon_asym` 模式下的 `zte-pon-debug` 与 `dmesg | grep -i pon`（脱敏），不要再附 `xgpon` 试探日志。
