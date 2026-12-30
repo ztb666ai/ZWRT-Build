@@ -1,0 +1,13 @@
+diff --git a/package/kernel/nnp/src/nnp_pon_serdes.c b/package/kernel/nnp/src/nnp_pon_serdes.c
+index da2c01c..62dc8ad 100644
+--- a/package/kernel/nnp/src/nnp_pon_serdes.c
++++ b/package/kernel/nnp/src/nnp_pon_serdes.c
+@@ -145,7 +145,7 @@ static const u32 nnp_132_epon_prof[49] = {
+ static const u32 nnp_132_xgpon_prof[49] = {
+ 	0x2af8c874U, 0x41d124a0U, 0x0105c787U, 0x18d80200U,
+ 	0x21965008U, 0x00190002U, 0x00000800U, 0x00020525U,
+-	0x8f000500U, 0x0043000aU, 0x0c633930U, 0x00000aa8U,
++	0x8f000300U, 0x0043000aU, 0x0c633930U, 0x000000abU,
+ 	0x00000020U, 0x00002000U, 0x00000000U, 0x00ff0000U,
+ 	0x05a81140U, 0x00000000U, 0x0f00296aU, 0xa00d2210U,
+ 	0x0000000dU, 0x00000000U, 0x00000080U, 0x00000000U,
