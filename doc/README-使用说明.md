@@ -12,7 +12,8 @@
 
 ## 补丁基线
 
-- `0001`：针对 `fxfall/ZWRT@nnp` HEAD `02d5a7c1`（2026-12-29），改动 `package/kernel/nnp/src/nnp_pon_hw.c`（+268）与 `nnp_pon_uapi.c`（+47/-3），已通过 `git apply --check`；截至 2026-12-30 12:55，上游 `nnp` HEAD 仍为 `02d5a7c1`。
+- `0001`：针对 `fxfall/ZWRT@nnp` HEAD `02d5a7c1`（2026-12-29），改动 `package/kernel/nnp/src/nnp_pon_hw.c`（+270）与 `nnp_pon_uapi.c`（+47/-3），已通过 `git apply --check`；截至 2026-12-30 12:55，上游 `nnp` HEAD 仍为 `02d5a7c1`。
+- 2026-12-30 14:40 修复首次构建报错：补上 `nnp_pon_hw_epon_apply_mac_addr()` 的前向声明（`nnp_pon_hw.c` 中该函数先于定义被调用，`-Werror=implicit-function-declaration` 导致 `nnp_pon_hw.o` 编译失败）。
 - `0002`：针对 `ztb666ai/ZWRT-Build@main` 的 `.github/workflows/build-firmware.yml`（+18），已直接合入当前工作流。
 
 ## 手工触发构建

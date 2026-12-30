@@ -1,8 +1,17 @@
 diff --git a/package/kernel/nnp/src/nnp_pon_hw.c b/package/kernel/nnp/src/nnp_pon_hw.c
-index 4dcd6e45..f01492b1 100644
+index 4dcd6e45..50025fbd 100644
 --- a/package/kernel/nnp/src/nnp_pon_hw.c
 +++ b/package/kernel/nnp/src/nnp_pon_hw.c
-@@ -1144,6 +1144,10 @@ void nnp_pon_hw_apply_credentials(struct nnp_pon_ctx *pon)
+@@ -1125,6 +1125,8 @@ static void nnp_pon_hw_init_omci_fifo(struct nnp_pon_ctx *pon)
+ 	}
+ }
+ 
++static void nnp_pon_hw_epon_apply_mac_addr(struct nnp_pon_ctx *pon, u8 mode);
++
+ void nnp_pon_hw_apply_credentials(struct nnp_pon_ctx *pon)
+ {
+ 	unsigned int i;
+@@ -1144,6 +1146,10 @@ void nnp_pon_hw_apply_credentials(struct nnp_pon_ctx *pon)
  		nnp_pon_gpon_set_sn_alloc_en(pon, allow_sn);
  		return;
  	}
@@ -13,7 +22,7 @@ index 4dcd6e45..f01492b1 100644
  	if (!nnp_pon_mode_is_xgmac(pon->pon_mode))
  		return;
  
-@@ -1211,6 +1215,190 @@ void nnp_pon_hw_finish_datapath(struct nnp_pon_ctx *pon, u16 primary_gem,
+@@ -1211,6 +1217,190 @@ void nnp_pon_hw_finish_datapath(struct nnp_pon_ctx *pon, u16 primary_gem,
  		writel(primary_gem, pon->pon_base + 0x140004U);
  }
  
@@ -204,7 +213,7 @@ index 4dcd6e45..f01492b1 100644
  int nnp_pon_hw_apply_mode(struct nnp_pon_ctx *pon, u8 mode, bool force)
  {
  	const struct nnp_pon_serdes_desc *desc;
-@@ -1451,6 +1639,8 @@ int nnp_pon_hw_apply_mode(struct nnp_pon_ctx *pon, u8 mode, bool force)
+@@ -1451,6 +1641,8 @@ int nnp_pon_hw_apply_mode(struct nnp_pon_ctx *pon, u8 mode, bool force)
  		writel(readl(pon->pon_base + NNP_PON_TOP_CLK_GATE24) &
  		       ~(BIT(16) | BIT(0)),
  		       pon->pon_base + NNP_PON_TOP_CLK_GATE24);
@@ -213,7 +222,7 @@ index 4dcd6e45..f01492b1 100644
  	}
  
  	if (pon->core && pon->core->nppt_base) {
-@@ -1511,6 +1701,15 @@ int nnp_pon_hw_apply_mode(struct nnp_pon_ctx *pon, u8 mode, bool force)
+@@ -1511,6 +1703,15 @@ int nnp_pon_hw_apply_mode(struct nnp_pon_ctx *pon, u8 mode, bool force)
  		nnp_pon_hw_apply_credentials(pon);
  		if (!pon->disabled)
  			writel(~(u32)BIT(0), pon->pon_base + NNP_PON_TOP_INT_MASK);
@@ -229,7 +238,7 @@ index 4dcd6e45..f01492b1 100644
  	}
  	if (!pon->disabled && !pon->emergency_stop) {
  		if (mode == NNP_PON_MODE_GPON && nnp_pon_activation_allowed(pon))
-@@ -1528,6 +1727,65 @@ int nnp_pon_hw_apply_mode(struct nnp_pon_ctx *pon, u8 mode, bool force)
+@@ -1528,6 +1729,65 @@ int nnp_pon_hw_apply_mode(struct nnp_pon_ctx *pon, u8 mode, bool force)
  	return 0;
  }
  
@@ -295,7 +304,7 @@ index 4dcd6e45..f01492b1 100644
  static void nnp_pon_poll_xgmac_locked(struct nnp_pon_ctx *pon)
  {
  	unsigned long flags;
-@@ -2344,6 +2602,16 @@ static void nnp_pon_poll_work_fn(struct work_struct *work)
+@@ -2344,6 +2604,16 @@ static void nnp_pon_poll_work_fn(struct work_struct *work)
  			    pon->mac_initialized && pon->pon_base)
  				writel(~(u32)BIT(7),
  				       pon->pon_base + NNP_PON_TOP_INT_MASK);
