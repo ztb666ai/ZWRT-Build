@@ -460,8 +460,8 @@ jobs:
           set -euo pipefail
           cd "$BUILD_DIR/repo"
           # change the default theme
-          sed -i 's/+luci-theme-bootstrap/+luci-theme-argon/g; s/default Bootstrap theme/Argon theme/g' feeds/luci/collections/luci-light/Makefile
-          #sed -i 's/+luci-theme-bootstrap/+luci-theme-design/g; s/default Bootstrap theme/Design theme/g' feeds/luci/collections/luci-light/Makefile
+          #sed -i 's/+luci-theme-bootstrap/+luci-theme-argon/g; s/default Bootstrap theme/Argon theme/g' feeds/luci/collections/luci-light/Makefile
+          sed -i 's/+luci-theme-bootstrap/+luci-theme-design/g; s/default Bootstrap theme/Design theme/g' feeds/luci/collections/luci-light/Makefile
 
           # 机型所属子目标自适应（不按 ref 名硬编码）：
           #   next / master：132 与 133 合并在 zx279133 子目标，Device/ 定义无 SUBTARGET 门控；
