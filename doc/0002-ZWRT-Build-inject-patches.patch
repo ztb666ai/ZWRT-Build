@@ -1,0 +1,29 @@
+diff --git a/.github/workflows/build-firmware.yml b/.github/workflows/build-firmware.yml
+index 2df9cfb..0b149a5 100644
+--- a/.github/workflows/build-firmware.yml
++++ b/.github/workflows/build-firmware.yml
+@@ -296,6 +296,24 @@ jobs:
+           echo "[i] 当前配置清单:"
+           ls -l plugins*.conf packages.extra.conf feeds.extra.conf 2>/dev/null || true
+ 
++      - name: 应用本地源码补丁（patches/*.patch）
++        run: |
++          set -euo pipefail
++          cfg="$GITHUB_WORKSPACE/cfg"
++          cd "$BUILD_DIR/repo"
++          shopt -s nullglob
++          patches=("$cfg"/patches/*.patch)
++          if [ ${#patches[@]} -eq 0 ]; then
++            echo "[i] 无本地源码补丁，跳过"
++            exit 0
++          fi
++          for p in "${patches[@]}"; do
++            echo "[i] git apply $(basename "$p")"
++            git apply --check "$p"
++            git apply "$p"
++          done
++          echo "[OK] 已应用 ${#patches[@]} 个补丁"
++
+       - name: 覆盖内置插件包（pkgs/ overlay）
+         run: |
+           set -euo pipefail
