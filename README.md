@@ -72,7 +72,7 @@ ZWRT-Build/
 
 ## 支持的机型
 
-上游 `master` 已把 **ZX279132 / ZX279133** 拆成两个独立子目标，`target/linux/zte/image/` 共定义了 **17 个常规机型 + 25 个 `-nowifi` 变体 = 42 个 profile**，**全部 42 台都已接入工作流**（都是勾选项），默认勾选前 3 台（SG350H / F7005MV3 / G7615），一次构建全出这 3 台；其余按需点开，并行上限 4。
+上游 `master` 已把 **ZX279132 / ZX279133** 拆成两个独立子目标，`target/linux/zte/image/` 共定义了 **17 个常规机型 + 25 个 `-nowifi` 变体 = 42 个 profile**，**全部 42 台都已接入工作流**，通过 `preset` 预设 + `devices` 机型清单选择（GitHub 限制 `workflow_dispatch` 最多 25 个 inputs，无法为每台机型单独放勾选框）；手动默认预设 `default` 为前 3 台（SG350H / F7005MV3 / G7615），并行上限 4。
 
 子目标由工作流根据上游 `image/Makefile` 的 `ZX279132_COMMUNITY_MKS` 清单与 `ifeq ($(SUBTARGET),...)` 门控自动判定，文件名里会带上对应的 `zte-zx279132` / `zte-zx279133`。
 
@@ -130,17 +130,16 @@ NoWiFi 变体禁用 PCIe / Wi-Fi 驱动与供电以降低功耗，**不带无线
 | `dev_zte_g7715v5-nowifi` | `zte_g7715v5-nowifi` | zx279133 | ZTE ZXHN G7715V5 NoWiFi |
 | `dev_zte_zxslc-sr7420-nowifi` | `zte_zxslc-sr7420-nowifi` | zx279133 | ZTE ZXSLC SR7420 NoWiFi |
 
-手动触发时面板默认勾选前 3 台（SG350H / F7005MV3 / G7615）；定时触发（`schedule`）不读取面板输入，按 `prepare` 中的回落规则编 `star_sg350h` + `zte_g7615` 两台。
+手动触发时默认预设 `default` 编前 3 台（SG350H / F7005MV3 / G7615）；定时触发（`schedule`）不读取面板输入，固定编 `star_sg350h` + `zte_g7615` 两台。
 
 ### 接入一个新机型
 
-上游加了新机型时，在 `build-firmware.yml` 里改三处，缺一处就会“勾了不生效”：
+上游加了新机型时，在 `build-firmware.yml` 的 `prepare` 步骤里改两处：
 
-1. `workflow_dispatch.inputs` 下加一个布尔项，例如 `dev_zte_xxx`
-2. `prepare` 步骤的 `env:` 里加 `D43: ${{ inputs.dev_zte_xxx }}`（当前 D1~D42 已被占用）
-3. `prepare` 的 `run:` 里加 `[ "$D43" = "true" ] && list="$list zte_xxx"`
+1. `KNOWN=` 白名单里追加 **Target Profile 名**（必须与 `target/linux/zte/image/**/*.mk` 中 `define Device/<名字>` 完全一致）
+2. 若需要加入预设，把该 profile 加进对应 `preset` 的列表（`default` / `nowifi_132` / `nowifi_133` / `all_nowifi` / `all`）；不需要预设时，直接在 `devices` 输入里填即可
 
-`list` 里写的是 **Target Profile 名**，必须与 `target/linux/zte/image/**/*.mk` 中 `define Device/<名字>` 完全一致。写错不会静默出错，「写入基础配置」那步会用 `grep` 校验并在 2 分钟内报 `机型未生效`；子目标会根据上游定义自动判定，含 `-` 的 profile 在 Kconfig 符号被规范化为 `_` 时会自动重试。
+写错不会静默出错，`prepare` 会立刻校验并在白名单里比对，报 `未知机型 profile`；子目标根据上游定义自动判定，含 `-` 的 profile 在 Kconfig 符号被规范化为 `_` 时会自动重试。
 
 ## 怎么触发
 
@@ -150,14 +149,17 @@ Actions → 左侧 `Build Firmware` → `Run workflow`，按需勾选：
 
 | 参数 | 默认 | 说明 |
 |---|:---:|---|
-| `dev_*` | 前3台 | 要编哪些机型，可多选，并行上限 4 |
+| `preset` | `default` | 机型预设：`default`（3 台）、`nowifi_132`（5 台）、`nowifi_133`（20 台）、`all_nowifi`（25 台）、`all`（42 台）、`custom`（仅按 `devices`） |
+| `devices` | 留空 | 逗号/空格分隔的 profile 列表，可单独用，也可在预设基础上追加，例如 `zte_g7615-nowifi, zte_g7615a-nowifi` |
 | `release` | ✅ | 编完创建 Release；定时触发总是创建 |
 | `check_only` | ⬜ | 只验证配置不编译，约 2~5 分钟，用来验证包名 |
 | `upstream_ref` | 留空 | 上游的 ref，可填分支 / 标签 / commit；留空时用 `vars.UPSTREAM_REF` 或 `master` |
 
+示例：要编译全部 NoWiFi 变体，选 `preset=nowifi_133` 再加 `devices=zte_g7615-nowifi, zte_g7615a-nowifi`；或直接选 `preset=all_nowifi`。
+
 只想验证配置时勾 `check_only` 即可，编译、上传 artifact 和 Release 都会自动跳过（不需要再手动关 `release`）。
 
-一个机型都不勾会直接 `::error::` 退出，不会偷偷回落到默认三台（回落只对定时触发生效）。
+`preset=custom` 且 `devices` 为空会直接 `::error::` 退出，不会偷偷回落到默认三台（回落只对定时触发生效）。
 
 
 ## 固定上游版本
