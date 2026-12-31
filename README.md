@@ -1,6 +1,6 @@
 # ZWRT-Build
 
-基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **ZX279133 / **ZX279132 光猫自动编译仓库**。
+基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **ZX279133 / ZX279132 光猫自动编译仓库**。
 
 这里不含任何上游源码，只放「怎么编」和「编哪些插件」。构建时实时拉取上游，打上本仓库的配置，产出可直接刷机的 ImmortalWrt 固件。
 
@@ -58,7 +58,7 @@ ZWRT-Build/
    ├─ 恢复 dl + ccache 共享缓存（check_only 跳过）
    ├─ feeds update && install
    ├─ 追加外部插件（同一仓库只 clone 一次）
-   ├─ 应用插件清单 → make defconfig（每个包逐个校验，缺一个就报错退出）
+   ├─ 应用插件清单 → make defconfig（自动识别子目标，每个包逐个校验，缺一个就报错退出）
    ├─ 写入版本号（含编译时间戳）
    ├─ make download && make -j$(nproc)（启用 ccache，失败自动回落 make -j1 V=s）
    ├─ 按运行编号轮换一个机型任务保存 dl + ccache 共享缓存
@@ -72,39 +72,75 @@ ZWRT-Build/
 
 ## 支持的机型
 
-上游 `target/linux/zte/image/` 目前定义了 **17 个机型**，**全部 17 台都已接入工作流**（都是勾选项），默认勾选前3台（SG350H / F7005MV3 / G7615），一次构建全出这3台；其余按需点开。
+上游 `master` 已把 **ZX279132 / ZX279133** 拆成两个独立子目标，`target/linux/zte/image/` 共定义了 **17 个常规机型 + 25 个 `-nowifi` 变体 = 42 个 profile**，**全部 42 台都已接入工作流**（都是勾选项），默认勾选前 3 台（SG350H / F7005MV3 / G7615），一次构建全出这 3 台；其余按需点开，并行上限 4。
 
-| 默认 | input | Profile | 机型 | 产物 |
-|:---:|---|---|---|---|
-| ✅ | `dev_star_sg350h` | `star_sg350h` | STAR SG350H<br>*兼容 SG351 / SG350 v1.1* | sysupgrade + itb |
-| ✅ | `dev_zte_f7005mv3` | `zte_f7005mv3` | ZTE ZXHN F7005MV3 | sysupgrade + itb |
-| ✅ | `dev_zte_g7615` | `zte_g7615` | ZTE ZXHN G7615<br>*上游已恢复 PCIe/Wi-Fi 与 sysupgrade，测试/PON口还没完善* | sysupgrade + itb |
-| | `dev_zte_f7005tv3` | `zte_f7005tv3` | ZTE ZXHN F7005TV3<br>*中国电信 10G-EPON 无 Wi-Fi，2026-12-09 新增* | sysupgrade + itb |
-| | `dev_zte_g7615av5` | `zte_g7615av5` | ZTE ZXHN G7615AV5<br>*已实机测试验收（LAN/5GHz/2.5G/Combo PON）* | sysupgrade + itb |
-| | `dev_cmdc_hx5-9salite` | `cmdc_hx5-9salite` | CMDC HX5-9saLite<br>*OEM F627 V6.0* | sysupgrade + itb |
-| | `dev_skyworth_sk-d840n` | `skyworth_sk-d840n` | Skyworth SK-D840N<br>*中国移动无 Wi-Fi ONU* | sysupgrade + itb |
-| | `dev_skyworth_sk-d849n-cu` | `skyworth_sk-d849n-cu` | Skyworth SK-D849N CU<br>*测试，未实机验证* | sysupgrade + itb |
-| | `dev_zte_f7015uv3b` | `zte_f7015uv3b` | ZTE ZXHN F7015UV3b<br>*测试，未实机验证* | sysupgrade + itb |
-| | `dev_zte_f7015tv3` | `zte_f7015tv3` | ZTE ZXHN F7015TV3<br>*2026-12-05 新增* | sysupgrade + itb |
-| | `dev_zte_f7615uv3b` | `zte_f7615uv3b` | ZTE ZXHN F7615UV3b<br>*2026-12-05 新增，测试 / 实机验证中* | sysupgrade + itb |
-| | `dev_zte_f7615mv3` | `zte_f7615mv3` | ZTE ZXHN F7615MV3<br>*Stage-1，仅内存引导，未实机验证* | **仅 itb** |
-| | `dev_zte_f7615mv30` | `zte_f7615mv30` | ZTE ZXHN F7615MV30<br>*已实机验证刷机/Wi-Fi/USB，O5 待带纤实测* | sysupgrade + itb |
-| | `dev_zte_g7615v2` | `zte_g7615v2` | ZTE ZXHN G7615V2<br>*测试，未实机验证* | sysupgrade + itb |
-| | `dev_zte_g7715v5` | `zte_g7715v5` | ZTE ZXHN G7715V5<br>*持久化 NAND/PON/USB 已实机验证，Wi-Fi 7 QCN9224 待修复* | sysupgrade + itb |
-| | `dev_zte_zxslc-sr1010` | `zte_zxslc-sr1010` | ZTE ZXSLC SR1010 | sysupgrade + itb |
-| | `dev_zte_zxslc-sr1010-max` | `zte_zxslc-sr1010-max` | ZTE ZXSLC SR1010 Max | sysupgrade + itb |
+子目标由工作流根据上游 `image/Makefile` 的 `ZX279132_COMMUNITY_MKS` 清单与 `ifeq ($(SUBTARGET),...)` 门控自动判定，文件名里会带上对应的 `zte-zx279132` / `zte-zx279133`。
 
-定时构建编 `star_sg350h` + `zte_f7005mv3` + `zte_g7615`，3台并行、一次出齐；面板前3台就是这3台。
+### 常规机型（17 台）
+
+| 默认 | input | Profile | 子目标 | 机型 | 产物 |
+|:---:|---|---|---|---|---|
+| ✅ | `dev_star_sg350h` | `star_sg350h` | zx279133 | STAR SG350H<br>*兼容 SG351 / SG350 v1.1* | sysupgrade + itb |
+| ✅ | `dev_zte_f7005mv3` | `zte_f7005mv3` | zx279133 | ZTE ZXHN F7005MV3 | sysupgrade + itb |
+| ✅ | `dev_zte_g7615` | `zte_g7615` | **zx279132** | ZTE ZXHN G7615<br>*上游已恢复 PCIe/Wi-Fi 与 sysupgrade，测试/PON口还没完善* | sysupgrade + itb |
+| | `dev_zte_f7005tv3` | `zte_f7005tv3` | zx279133 | ZTE ZXHN F7005TV3<br>*中国电信 10G-EPON 无 Wi-Fi，2026-12-09 新增* | sysupgrade + itb |
+| | `dev_zte_g7615av5` | `zte_g7615av5` | zx279133 | ZTE ZXHN G7615AV5<br>*已实机测试验收（LAN/5GHz/2.5G/Combo PON）* | sysupgrade + itb |
+| | `dev_cmdc_hx5-9salite` | `cmdc_hx5-9salite` | zx279133 | CMDC HX5-9saLite<br>*OEM F627 V6.0* | sysupgrade + itb |
+| | `dev_skyworth_sk-d840n` | `skyworth_sk-d840n` | zx279133 | Skyworth SK-D840N<br>*中国移动无 Wi-Fi ONU* | sysupgrade + itb |
+| | `dev_skyworth_sk-d849n-cu` | `skyworth_sk-d849n-cu` | zx279133 | Skyworth SK-D849N CU<br>*测试，未实机验证* | sysupgrade + itb |
+| | `dev_zte_f7015uv3b` | `zte_f7015uv3b` | zx279133 | ZTE ZXHN F7015UV3b<br>*测试，未实机验证* | sysupgrade + itb |
+| | `dev_zte_f7015tv3` | `zte_f7015tv3` | zx279133 | ZTE ZXHN F7015TV3<br>*2026-12-05 新增* | sysupgrade + itb |
+| | `dev_zte_f7615uv3b` | `zte_f7615uv3b` | zx279133 | ZTE ZXHN F7615UV3b<br>*2026-12-05 新增，测试 / 实机验证中* | sysupgrade + itb |
+| | `dev_zte_f7615mv3` | `zte_f7615mv3` | zx279133 | ZTE ZXHN F7615MV3<br>*Stage-1，仅内存引导，未实机验证* | **仅 itb** |
+| | `dev_zte_f7615mv30` | `zte_f7615mv30` | zx279133 | ZTE ZXHN F7615MV30<br>*已实机验证刷机/Wi-Fi/USB，O5 待带纤实测* | sysupgrade + itb |
+| | `dev_zte_g7615v2` | `zte_g7615v2` | zx279133 | ZTE ZXHN G7615V2<br>*测试，未实机验证* | sysupgrade + itb |
+| | `dev_zte_g7715v5` | `zte_g7715v5` | zx279133 | ZTE ZXHN G7715V5<br>*持久化 NAND/PON/USB 已实机验证，Wi-Fi 7 QCN9224 待修复* | sysupgrade + itb |
+| | `dev_zte_zxslc-sr1010` | `zte_zxslc-sr1010` | zx279133 | ZTE ZXSLC SR1010 | sysupgrade + itb |
+| | `dev_zte_zxslc-sr1010-max` | `zte_zxslc-sr1010-max` | zx279133 | ZTE ZXSLC SR1010 Max | sysupgrade + itb |
+
+### NoWiFi 变体（25 台）
+
+NoWiFi 变体禁用 PCIe / Wi-Fi 驱动与供电以降低功耗，**不带无线功能**；`BOARD_NAME` 与普通版相同，固件文件名与 profile 带 `-nowifi`，刷机时注意区分。
+
+| input | Profile | 子目标 | 机型 |
+|---|---|---|---|
+| `dev_zte_g7615-nowifi` | `zte_g7615-nowifi` | **zx279132** | ZTE ZXHN G7615 NoWiFi |
+| `dev_zte_g7615a-nowifi` | `zte_g7615a-nowifi` | **zx279132** | ZTE ZXHN G7615A NoWiFi |
+| `dev_zte_hx5_fm1pro-nowifi` | `zte_hx5_fm1pro-nowifi` | **zx279132** | ZTE HX5-FM1Pro NoWiFi |
+| `dev_cmdc_hx5-fm1pro-nowifi` | `cmdc_hx5-fm1pro-nowifi` | **zx279132** | CMDC HX5-FM1Pro NoWiFi |
+| `dev_zte_g100-nowifi` | `zte_g100-nowifi` | **zx279132** | ZTE G100 NoWiFi |
+| `dev_cmcc_fxm6000-nowifi` | `cmcc_fxm6000-nowifi` | zx279133 | CMCC FXM6000 NoWiFi |
+| `dev_cmdc_dcmg150-nowifi` | `cmdc_dcmg150-nowifi` | zx279133 | CMDC DCMG150 NoWiFi |
+| `dev_skyworth_sk-d847n-nowifi` | `skyworth_sk-d847n-nowifi` | zx279133 | Skyworth SK-D847N NoWiFi |
+| `dev_skyworth_sk-d849l-nowifi` | `skyworth_sk-d849l-nowifi` | zx279133 | Skyworth SK-D849L NoWiFi |
+| `dev_skyworth_sk-d849n-cu-nowifi` | `skyworth_sk-d849n-cu-nowifi` | zx279133 | Skyworth SK-D849N CU NoWiFi |
+| `dev_star_sg659hz-nowifi` | `star_sg659hz-nowifi` | zx279133 | STAR SG659HZ NoWiFi |
+| `dev_zte_f7615mv3-nowifi` | `zte_f7615mv3-nowifi` | zx279133 | ZTE ZXHN F7615MV3 NoWiFi |
+| `dev_zte_f7615mv30-nowifi` | `zte_f7615mv30-nowifi` | zx279133 | ZTE ZXHN F7615MV30 NoWiFi |
+| `dev_zte_f7615tv3-nowifi` | `zte_f7615tv3-nowifi` | zx279133 | ZTE ZXHN F7615TV3 NoWiFi |
+| `dev_zte_f7615uv3b-nowifi` | `zte_f7615uv3b-nowifi` | zx279133 | ZTE ZXHN F7615UV3b NoWiFi |
+| `dev_zte_g100l-cu-nowifi` | `zte_g100l-cu-nowifi` | zx279133 | ZTE G100L CU NoWiFi |
+| `dev_zte_g100p-17n3-256m-nowifi` | `zte_g100p-17n3-256m-nowifi` | zx279133 | ZTE G100P-17N3 256M NoWiFi |
+| `dev_zte_g100s-17n3-nowifi` | `zte_g100s-17n3-nowifi` | zx279133 | ZTE G100S-17N3 NoWiFi |
+| `dev_zte_g1615-cmcc-nowifi` | `zte_g1615-cmcc-nowifi` | zx279133 | ZTE G1615 CMCC NoWiFi |
+| `dev_zte_g7606v6-nowifi` | `zte_g7606v6-nowifi` | zx279133 | ZTE G7606V6 NoWiFi |
+| `dev_zte_g7611v2-nowifi` | `zte_g7611v2-nowifi` | zx279133 | ZTE G7611V2 NoWiFi |
+| `dev_zte_g7615av5-nowifi` | `zte_g7615av5-nowifi` | zx279133 | ZTE ZXHN G7615AV5 NoWiFi |
+| `dev_zte_g7615v2-nowifi` | `zte_g7615v2-nowifi` | zx279133 | ZTE ZXHN G7615V2 NoWiFi |
+| `dev_zte_g7715v5-nowifi` | `zte_g7715v5-nowifi` | zx279133 | ZTE ZXHN G7715V5 NoWiFi |
+| `dev_zte_zxslc-sr7420-nowifi` | `zte_zxslc-sr7420-nowifi` | zx279133 | ZTE ZXSLC SR7420 NoWiFi |
+
+手动触发时面板默认勾选前 3 台（SG350H / F7005MV3 / G7615）；定时触发（`schedule`）不读取面板输入，按 `prepare` 中的回落规则编 `star_sg350h` + `zte_g7615` 两台。
 
 ### 接入一个新机型
 
 上游加了新机型时，在 `build-firmware.yml` 里改三处，缺一处就会“勾了不生效”：
 
 1. `workflow_dispatch.inputs` 下加一个布尔项，例如 `dev_zte_xxx`
-2. `prepare` 步骤的 `env:` 里加 `D18: ${{ inputs.dev_zte_xxx }}`（当前 D1~D17 已被占用）
-3. `prepare` 的 `run:` 里加 `[ "$D18" = "true" ] && list="$list zte_xxx"`
+2. `prepare` 步骤的 `env:` 里加 `D43: ${{ inputs.dev_zte_xxx }}`（当前 D1~D42 已被占用）
+3. `prepare` 的 `run:` 里加 `[ "$D43" = "true" ] && list="$list zte_xxx"`
 
-`list` 里写的是 **Target Profile 名**，必须与 `target/linux/zte/image/**/*.mk` 中 `define Device/<名字>` 完全一致。写错不会静默出错，「写入基础配置」那步会用 `grep` 校验并在 2 分钟内报 `机型未生效`。
+`list` 里写的是 **Target Profile 名**，必须与 `target/linux/zte/image/**/*.mk` 中 `define Device/<名字>` 完全一致。写错不会静默出错，「写入基础配置」那步会用 `grep` 校验并在 2 分钟内报 `机型未生效`；子目标会根据上游定义自动判定，含 `-` 的 profile 在 Kconfig 符号被规范化为 `_` 时会自动重试。
 
 ## 怎么触发
 
@@ -114,26 +150,26 @@ Actions → 左侧 `Build Firmware` → `Run workflow`，按需勾选：
 
 | 参数 | 默认 | 说明 |
 |---|:---:|---|
-| `dev_*` | 前四台 | 要编哪些机型，可多选，并行上限 4 |
+| `dev_*` | 前3台 | 要编哪些机型，可多选，并行上限 4 |
 | `release` | ✅ | 编完创建 Release；定时触发总是创建 |
 | `check_only` | ⬜ | 只验证配置不编译，约 2~5 分钟，用来验证包名 |
-| `upstream_ref` | 留空 | 上游的 ref，可填分支 / 标签 / commit；留空时用 `vars.UPSTREAM_REF` 或 `next` |
+| `upstream_ref` | 留空 | 上游的 ref，可填分支 / 标签 / commit；留空时用 `vars.UPSTREAM_REF` 或 `master` |
 
 只想验证配置时勾 `check_only` 即可，编译、上传 artifact 和 Release 都会自动跳过（不需要再手动关 `release`）。
 
-一个机型都不勾会直接 `::error::` 退出，不会偷偷回落到默认四台（回落只对定时触发生效）。
+一个机型都不勾会直接 `::error::` 退出，不会偷偷回落到默认三台（回落只对定时触发生效）。
 
 
 ## 固定上游版本
 
-不填 `upstream_ref` 时，定时触发会优先读取仓库变量 `UPSTREAM_REF`（Settings → Secrets and variables → Actions → Variables），变量未设置则跟随 `next`，上游推什么就编什么。手动触发可在 `upstream_ref` 输入框直接覆盖。想复现某次成功的构建，或者上游推了半成品想回退：
+不填 `upstream_ref` 时，优先读取仓库变量 `UPSTREAM_REF`（Settings → Secrets and variables → Actions → Variables），变量未设置则跟随 `master`，上游推什么就编什么。手动触发可在 `upstream_ref` 输入框直接覆盖。想复现某次成功的构建，或者上游推了半成品想回退：
 
 ```yaml
 upstream_ref: '9c7a7060'          # 某个 commit（示例）
-upstream_ref: 'next'              # 跟随最新
+upstream_ref: 'master'            # 跟随最新
 ```
 
-这比 fork + Sync 更直接：不需要合并，不需要解决冲突，只改一个输入或仓库变量。每次 Release 的发布说明都会记录本次实际构建的上游短 commit 与 ref。
+上游原先的 `next` / `nnp` 分支已合并删除，ZX279132 与 ZX279133 现均在 `master` 下按子目标区分。这比 fork + Sync 更直接：不需要合并，不需要解决冲突，只改一个输入或仓库变量。每次 Release 的发布说明都会记录本次实际构建的上游短 commit 与 ref。
 
 ---
 
@@ -144,6 +180,7 @@ upstream_ref: 'next'              # 跟随最新
 ```
 immortalwrt-<版本号>-<时间戳>-zte-zx279133-star_sg350h-squashfs-sysupgrade.bin
 immortalwrt-<版本号>-<时间戳>-zte-zx279133-star_sg350h-initramfs.itb
+immortalwrt-<版本号>-<时间戳>-zte-zx279132-zte_g7615-nowifi-squashfs-sysupgrade.bin
 ```
 
 `时间戳` 为北京时间 `yymmdd-HHMM`（如 `261205-2130`），同一次构建的版本号会同时写进文件名和 `/etc/openwrt_release`，刷完后在 LuCI 概览页可以对照。
