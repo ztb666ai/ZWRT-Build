@@ -198,7 +198,7 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279132-zte_g7615-nowifi-squashfs-sysup
 
 - Actions artifact：30 天
 - Release：每个机型自动保留最近 1 次
-- Actions 缓存：所有机型共享一份 `dl + ccache` 缓存，只保留最近 1 份；旧版按机型拆分的 `dl-*` / `ccache-*` 缓存会被自动清理
+- Actions 缓存：拆成三类独立缓存——**工具链缓存**（按 `toolchain/`+`tools/` 的 git 索引指纹命中，跨 commit 复用，保留最近 2 份）、**dl 源码包缓存**（保留最近 1 份）、**ccache 滚动缓存**（每次运行写新版本，保留最近 2 份）；旧版 `zwrt-shared-*` 等缓存会被自动清理
 
 ---
 
