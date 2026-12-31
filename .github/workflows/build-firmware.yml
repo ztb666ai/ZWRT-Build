@@ -9,188 +9,33 @@ on:
   #   每天 21:07        '7 21 * * *'
   #   每 3 天           '7 21 */3 * *'
   #   每周一 21:07      '7 21 * * 1'
-  # 定时跑时用的是下面「默认被选中」的三台机型
+  # 定时跑时固定编 star_sg350h + zte_g7615 两台；手动默认预设为三台
   schedule:
     - cron: '27 3 */2 * *'
       timezone: "Asia/Shanghai"
 #    - cron: '27 8 * * *'
 #      timezone: "Asia/Shanghai"
   workflow_dispatch:
+    # GitHub 限制 workflow_dispatch 最多 25 个 inputs，因此改为「预设 + 机型清单」
+    # 预设覆盖常用组合，devices 可追加/指定任意 profile（全部 42 个，含 25 个 -nowifi）
     inputs:
-      # ---------- 默认勾选：这四台一次全编 ----------
-      dev_star_sg350h:
-        description: 'SG350H'
-        type: boolean
-        default: true
-      dev_zte_f7005mv3:
-        description: 'F7005MV3'
-        type: boolean
-        default: true
-      dev_zte_g7615:
-        description: 'G7615'
-        type: boolean
-        default: true   
-      # ---------- 其他光猫 ----------
-      dev_zte_g7615av5:
-        description: 'G7615AV5'
-        type: boolean
-        default: false
-      dev_zte_f7005tv3:
-        description: 'F7005TV3'
-        type: boolean
-        default: false
-      dev_cmdc_hx5-9salite:
-        description: 'HX5-9saLite'
-        type: boolean
-        default: false
-      dev_skyworth_sk-d840n:
-        description: 'SK-D840N'
-        type: boolean
-        default: false
-      dev_skyworth_sk-d849n-cu:
-        description: 'SK-D849N CU'
-        type: boolean
-        default: false
-      dev_zte_f7015uv3b:
-        description: 'F7015UV3b'
-        type: boolean
-        default: false
-      dev_zte_f7015tv3:
-        description: 'F7015TV3'
-        type: boolean
-        default: false
-      dev_zte_f7615uv3b:
-        description: 'F7615UV3b'
-        type: boolean
-        default: false
-      dev_zte_f7615mv3:
-        description: 'F7615MV3（仅 itb）'
-        type: boolean
-        default: false
-      dev_zte_f7615mv30:
-        description: 'F7615MV30'
-        type: boolean
-        default: false
-      dev_zte_g7615v2:
-        description: 'G7615V2'
-        type: boolean
-        default: false
-      dev_zte_g7715v5:
-        description: 'G7715V5'
-        type: boolean
-        default: false
-      # ---------- 路由器 ----------
-      dev_zte_zxslc-sr1010:
-        description: 'SR1010'
-        type: boolean
-        default: false
-      dev_zte_zxslc-sr1010-max:
-        description: 'SR1010 Max'
-        type: boolean
-        default: false
-      # ---------- NoWiFi 变体（ZX279132，上游 master 独立子目标） ----------
-      dev_zte_g7615-nowifi:
-        description: 'G7615 NoWiFi (ZX279132)'
-        type: boolean
-        default: false
-      dev_zte_g7615a-nowifi:
-        description: 'G7615A NoWiFi (ZX279132)'
-        type: boolean
-        default: false
-      dev_zte_hx5_fm1pro-nowifi:
-        description: 'HX5-FM1Pro NoWiFi (ZX279132)'
-        type: boolean
-        default: false
-      dev_cmdc_hx5-fm1pro-nowifi:
-        description: 'CMDC HX5-FM1Pro NoWiFi (ZX279132)'
-        type: boolean
-        default: false
-      dev_zte_g100-nowifi:
-        description: 'G100 NoWiFi (ZX279132)'
-        type: boolean
-        default: false
-      # ---------- NoWiFi 变体（ZX279133） ----------
-      dev_cmcc_fxm6000-nowifi:
-        description: 'FXM6000 NoWiFi'
-        type: boolean
-        default: false
-      dev_cmdc_dcmg150-nowifi:
-        description: 'DCMG150 NoWiFi'
-        type: boolean
-        default: false
-      dev_skyworth_sk-d847n-nowifi:
-        description: 'SK-D847N NoWiFi'
-        type: boolean
-        default: false
-      dev_skyworth_sk-d849l-nowifi:
-        description: 'SK-D849L NoWiFi'
-        type: boolean
-        default: false
-      dev_skyworth_sk-d849n-cu-nowifi:
-        description: 'SK-D849N CU NoWiFi'
-        type: boolean
-        default: false
-      dev_star_sg659hz-nowifi:
-        description: 'SG659HZ NoWiFi'
-        type: boolean
-        default: false
-      dev_zte_f7615mv3-nowifi:
-        description: 'F7615MV3 NoWiFi'
-        type: boolean
-        default: false
-      dev_zte_f7615mv30-nowifi:
-        description: 'F7615MV30 NoWiFi'
-        type: boolean
-        default: false
-      dev_zte_f7615tv3-nowifi:
-        description: 'F7615TV3 NoWiFi'
-        type: boolean
-        default: false
-      dev_zte_f7615uv3b-nowifi:
-        description: 'F7615UV3b NoWiFi'
-        type: boolean
-        default: false
-      dev_zte_g100l-cu-nowifi:
-        description: 'G100L CU NoWiFi'
-        type: boolean
-        default: false
-      dev_zte_g100p-17n3-256m-nowifi:
-        description: 'G100P-17N3 256M NoWiFi'
-        type: boolean
-        default: false
-      dev_zte_g100s-17n3-nowifi:
-        description: 'G100S-17N3 NoWiFi'
-        type: boolean
-        default: false
-      dev_zte_g1615-cmcc-nowifi:
-        description: 'G1615 CMCC NoWiFi'
-        type: boolean
-        default: false
-      dev_zte_g7606v6-nowifi:
-        description: 'G7606V6 NoWiFi'
-        type: boolean
-        default: false
-      dev_zte_g7611v2-nowifi:
-        description: 'G7611V2 NoWiFi'
-        type: boolean
-        default: false
-      dev_zte_g7615av5-nowifi:
-        description: 'G7615AV5 NoWiFi'
-        type: boolean
-        default: false
-      dev_zte_g7615v2-nowifi:
-        description: 'G7615V2 NoWiFi'
-        type: boolean
-        default: false
-      dev_zte_g7715v5-nowifi:
-        description: 'G7715V5 NoWiFi'
-        type: boolean
-        default: false
-      dev_zte_zxslc-sr7420-nowifi:
-        description: 'SR7420 NoWiFi'
-        type: boolean
-        default: false
-      # ---------- 开关 ----------
+      preset:
+        description: '机型预设（custom 时按 devices 列表编）'
+        required: false
+        type: choice
+        default: 'default'
+        options:
+          - default
+          - nowifi_132
+          - nowifi_133
+          - all_nowifi
+          - all
+          - custom
+      devices:
+        description: '机型 profile，逗号/空格分隔（如 zte_g7615-nowifi, zte_g7615a-nowifi）'
+        required: false
+        type: string
+        default: ''
       release:
         description: '编译成功后创建 Release'
         required: false
@@ -206,12 +51,7 @@ on:
         required: false
         type: string
         default: ''
-#      disable_packages:
-#        description: '要禁用的包（空格分隔，例: luci-proto-wireguard kmod-wireguard wireguard-tools）'
-#        required: false
-#        type: string
-#        default: 'luci-proto-wireguard'
-  
+
 permissions:
   contents: write
   actions: write
@@ -234,104 +74,40 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           RUN_NUMBER: ${{ github.run_number }}
-          D1: ${{ inputs.dev_star_sg350h }}
-          D2: ${{ inputs.dev_zte_f7005tv3 }}
-          D3: ${{ inputs.dev_zte_f7005mv3 }}
-          D4: ${{ inputs.dev_zte_g7615 }}
-          D5: ${{ inputs.dev_zte_g7615av5 }}
-          D6: ${{ inputs.dev_cmdc_hx5-9salite }}
-          D7: ${{ inputs.dev_skyworth_sk-d840n }}
-          D8: ${{ inputs.dev_skyworth_sk-d849n-cu }}
-          D9: ${{ inputs.dev_zte_f7015uv3b }}
-          D10: ${{ inputs.dev_zte_f7015tv3 }}
-          D11: ${{ inputs.dev_zte_f7615uv3b }}
-          D12: ${{ inputs.dev_zte_g7615v2 }}
-          D13: ${{ inputs.dev_zte_g7715v5 }}
-          D14: ${{ inputs.dev_zte_zxslc-sr1010 }}
-          D15: ${{ inputs.dev_zte_zxslc-sr1010-max }}
-          D16: ${{ inputs.dev_zte_f7615mv3 }}
-          D17: ${{ inputs.dev_zte_f7615mv30 }}
-          D18: ${{ inputs.dev_zte_g7615-nowifi }}
-          D19: ${{ inputs.dev_zte_g7615a-nowifi }}
-          D20: ${{ inputs.dev_zte_hx5_fm1pro-nowifi }}
-          D21: ${{ inputs.dev_cmdc_hx5-fm1pro-nowifi }}
-          D22: ${{ inputs.dev_zte_g100-nowifi }}
-          D23: ${{ inputs.dev_cmcc_fxm6000-nowifi }}
-          D24: ${{ inputs.dev_cmdc_dcmg150-nowifi }}
-          D25: ${{ inputs.dev_skyworth_sk-d847n-nowifi }}
-          D26: ${{ inputs.dev_skyworth_sk-d849l-nowifi }}
-          D27: ${{ inputs.dev_skyworth_sk-d849n-cu-nowifi }}
-          D28: ${{ inputs.dev_star_sg659hz-nowifi }}
-          D29: ${{ inputs.dev_zte_f7615mv3-nowifi }}
-          D30: ${{ inputs.dev_zte_f7615mv30-nowifi }}
-          D31: ${{ inputs.dev_zte_f7615tv3-nowifi }}
-          D32: ${{ inputs.dev_zte_f7615uv3b-nowifi }}
-          D33: ${{ inputs.dev_zte_g100l-cu-nowifi }}
-          D34: ${{ inputs.dev_zte_g100p-17n3-256m-nowifi }}
-          D35: ${{ inputs.dev_zte_g100s-17n3-nowifi }}
-          D36: ${{ inputs.dev_zte_g1615-cmcc-nowifi }}
-          D37: ${{ inputs.dev_zte_g7606v6-nowifi }}
-          D38: ${{ inputs.dev_zte_g7611v2-nowifi }}
-          D39: ${{ inputs.dev_zte_g7615av5-nowifi }}
-          D40: ${{ inputs.dev_zte_g7615v2-nowifi }}
-          D41: ${{ inputs.dev_zte_g7715v5-nowifi }}
-          D42: ${{ inputs.dev_zte_zxslc-sr7420-nowifi }}
+          PRESET: ${{ inputs.preset }}
+          EXTRA_DEVICES: ${{ inputs.devices }}
         run: |
           set -euo pipefail
-          list=""
-          [ "$D1"  = "true" ] && list="$list star_sg350h"
-          [ "$D2"  = "true" ] && list="$list zte_f7005tv3"
-          [ "$D3"  = "true" ] && list="$list zte_f7005mv3"
-          [ "$D4"  = "true" ] && list="$list zte_g7615"
-          [ "$D5"  = "true" ] && list="$list zte_g7615av5"
-          [ "$D6"  = "true" ] && list="$list cmdc_hx5-9salite"
-          [ "$D7"  = "true" ] && list="$list skyworth_sk-d840n"
-          [ "$D8"  = "true" ] && list="$list skyworth_sk-d849n-cu"
-          [ "$D9"  = "true" ] && list="$list zte_f7015uv3b"
-          [ "$D10" = "true" ] && list="$list zte_f7015tv3"
-          [ "$D11" = "true" ] && list="$list zte_f7615uv3b"
-          [ "$D12" = "true" ] && list="$list zte_g7615v2"
-          [ "$D13" = "true" ] && list="$list zte_g7715v5"
-          [ "$D14" = "true" ] && list="$list zte_zxslc-sr1010"
-          [ "$D15" = "true" ] && list="$list zte_zxslc-sr1010-max"
-          [ "$D16" = "true" ] && list="$list zte_f7615mv3"
-          [ "$D17" = "true" ] && list="$list zte_f7615mv30"
-          [ "$D18"  = "true" ] && list="$list zte_g7615-nowifi"
-          [ "$D19"  = "true" ] && list="$list zte_g7615a-nowifi"
-          [ "$D20"  = "true" ] && list="$list zte_hx5_fm1pro-nowifi"
-          [ "$D21"  = "true" ] && list="$list cmdc_hx5-fm1pro-nowifi"
-          [ "$D22"  = "true" ] && list="$list zte_g100-nowifi"
-          [ "$D23"  = "true" ] && list="$list cmcc_fxm6000-nowifi"
-          [ "$D24"  = "true" ] && list="$list cmdc_dcmg150-nowifi"
-          [ "$D25"  = "true" ] && list="$list skyworth_sk-d847n-nowifi"
-          [ "$D26"  = "true" ] && list="$list skyworth_sk-d849l-nowifi"
-          [ "$D27"  = "true" ] && list="$list skyworth_sk-d849n-cu-nowifi"
-          [ "$D28"  = "true" ] && list="$list star_sg659hz-nowifi"
-          [ "$D29"  = "true" ] && list="$list zte_f7615mv3-nowifi"
-          [ "$D30"  = "true" ] && list="$list zte_f7615mv30-nowifi"
-          [ "$D31"  = "true" ] && list="$list zte_f7615tv3-nowifi"
-          [ "$D32"  = "true" ] && list="$list zte_f7615uv3b-nowifi"
-          [ "$D33"  = "true" ] && list="$list zte_g100l-cu-nowifi"
-          [ "$D34"  = "true" ] && list="$list zte_g100p-17n3-256m-nowifi"
-          [ "$D35"  = "true" ] && list="$list zte_g100s-17n3-nowifi"
-          [ "$D36"  = "true" ] && list="$list zte_g1615-cmcc-nowifi"
-          [ "$D37"  = "true" ] && list="$list zte_g7606v6-nowifi"
-          [ "$D38"  = "true" ] && list="$list zte_g7611v2-nowifi"
-          [ "$D39"  = "true" ] && list="$list zte_g7615av5-nowifi"
-          [ "$D40"  = "true" ] && list="$list zte_g7615v2-nowifi"
-          [ "$D41"  = "true" ] && list="$list zte_g7715v5-nowifi"
-          [ "$D42"  = "true" ] && list="$list zte_zxslc-sr7420-nowifi"
+          # 全部 42 个合法 profile（校验用，含 25 个 -nowifi）
+          KNOWN="star_sg350h zte_f7005mv3 zte_g7615 zte_g7615av5 zte_f7005tv3 cmdc_hx5-9salite skyworth_sk-d840n skyworth_sk-d849n-cu zte_f7015uv3b zte_f7015tv3 zte_f7615uv3b zte_f7615mv3 zte_f7615mv30 zte_g7615v2 zte_g7715v5 zte_zxslc-sr1010 zte_zxslc-sr1010-max zte_g7615-nowifi zte_g7615a-nowifi zte_hx5_fm1pro-nowifi cmdc_hx5-fm1pro-nowifi zte_g100-nowifi cmcc_fxm6000-nowifi cmdc_dcmg150-nowifi skyworth_sk-d847n-nowifi skyworth_sk-d849l-nowifi skyworth_sk-d849n-cu-nowifi star_sg659hz-nowifi zte_f7615mv3-nowifi zte_f7615mv30-nowifi zte_f7615tv3-nowifi zte_f7615uv3b-nowifi zte_g100l-cu-nowifi zte_g100p-17n3-256m-nowifi zte_g100s-17n3-nowifi zte_g1615-cmcc-nowifi zte_g7606v6-nowifi zte_g7611v2-nowifi zte_g7615av5-nowifi zte_g7615v2-nowifi zte_g7715v5-nowifi zte_zxslc-sr7420-nowifi"
 
-          # 回落只对定时触发生效：手动触发全不勾是「没想好」，不是「要默认四台」
-          # list="star_sg350h zte_f7005mv3 zte_g7615"
+          if [ "$EVENT" = "schedule" ]; then
+            # 定时触发不读面板输入，固定编默认 2 台
+            list="star_sg350h zte_g7615"
+          else
+            case "${PRESET}" in
+              default|'') list="star_sg350h zte_f7005mv3 zte_g7615" ;;
+              nowifi_132) list="zte_g7615-nowifi zte_g7615a-nowifi zte_hx5_fm1pro-nowifi cmdc_hx5-fm1pro-nowifi zte_g100-nowifi" ;;
+              nowifi_133) list="cmcc_fxm6000-nowifi cmdc_dcmg150-nowifi skyworth_sk-d847n-nowifi skyworth_sk-d849l-nowifi skyworth_sk-d849n-cu-nowifi star_sg659hz-nowifi zte_f7615mv3-nowifi zte_f7615mv30-nowifi zte_f7615tv3-nowifi zte_f7615uv3b-nowifi zte_g100l-cu-nowifi zte_g100p-17n3-256m-nowifi zte_g100s-17n3-nowifi zte_g1615-cmcc-nowifi zte_g7606v6-nowifi zte_g7611v2-nowifi zte_g7615av5-nowifi zte_g7615v2-nowifi zte_g7715v5-nowifi zte_zxslc-sr7420-nowifi" ;;
+              all_nowifi) list="zte_g7615-nowifi zte_g7615a-nowifi zte_hx5_fm1pro-nowifi cmdc_hx5-fm1pro-nowifi zte_g100-nowifi cmcc_fxm6000-nowifi cmdc_dcmg150-nowifi skyworth_sk-d847n-nowifi skyworth_sk-d849l-nowifi skyworth_sk-d849n-cu-nowifi star_sg659hz-nowifi zte_f7615mv3-nowifi zte_f7615mv30-nowifi zte_f7615tv3-nowifi zte_f7615uv3b-nowifi zte_g100l-cu-nowifi zte_g100p-17n3-256m-nowifi zte_g100s-17n3-nowifi zte_g1615-cmcc-nowifi zte_g7606v6-nowifi zte_g7611v2-nowifi zte_g7615av5-nowifi zte_g7615v2-nowifi zte_g7715v5-nowifi zte_zxslc-sr7420-nowifi" ;;
+              all)        list="star_sg350h zte_f7005mv3 zte_g7615 zte_g7615av5 zte_f7005tv3 cmdc_hx5-9salite skyworth_sk-d840n skyworth_sk-d849n-cu zte_f7015uv3b zte_f7015tv3 zte_f7615uv3b zte_f7615mv3 zte_f7615mv30 zte_g7615v2 zte_g7715v5 zte_zxslc-sr1010 zte_zxslc-sr1010-max zte_g7615-nowifi zte_g7615a-nowifi zte_hx5_fm1pro-nowifi cmdc_hx5-fm1pro-nowifi zte_g100-nowifi cmcc_fxm6000-nowifi cmdc_dcmg150-nowifi skyworth_sk-d847n-nowifi skyworth_sk-d849l-nowifi skyworth_sk-d849n-cu-nowifi star_sg659hz-nowifi zte_f7615mv3-nowifi zte_f7615mv30-nowifi zte_f7615tv3-nowifi zte_f7615uv3b-nowifi zte_g100l-cu-nowifi zte_g100p-17n3-256m-nowifi zte_g100s-17n3-nowifi zte_g1615-cmcc-nowifi zte_g7606v6-nowifi zte_g7611v2-nowifi zte_g7615av5-nowifi zte_g7615v2-nowifi zte_g7715v5-nowifi zte_zxslc-sr7420-nowifi" ;;
+              custom)     list="" ;;
+              *) echo "::error::未知机型预设 ${PRESET}"; exit 1 ;;
+            esac
+            # devices 可单独使用，也可在预设基础上追加
+            extra="$(echo "${EXTRA_DEVICES}" | tr ',' ' ')"
+            list="$list $extra"
+          fi
+
+          # 去重并校验 profile 名称
+          list="$(echo "$list" | tr ' ' '\n' | awk 'NF && !seen[$0]++' | tr '\n' ' ')"
+          list="${list% }"
+          for dev in $list; do
+            case " $KNOWN " in *" $dev "*) ;; *) echo "::error::未知机型 profile: $dev（请对照 README 支持的机型表）"; exit 1 ;; esac
+          done
           if [ -z "${list// /}" ]; then
-            if [ "$EVENT" = "schedule" ]; then
-              list="star_sg350h zte_g7615"
-              echo "[i] 定时触发，使用默认3台"
-            else
-              echo "::error::一个机型都没勾。手动触发必须至少选一台（定时触发才会自动用默认2台）"
-              exit 1
-            fi
+            echo "::error::没有选择任何机型。请选择 preset 或在 devices 中填写至少一个 profile"
+            exit 1
           fi
 
           json=$(python3 -c 'import sys,json; print(json.dumps(sys.argv[1:]))' $list)
