@@ -146,8 +146,10 @@ jobs:
       UPSTREAM_REF: ${{ inputs.upstream_ref || vars.UPSTREAM_REF || 'master' }}
       # ccache 加速：按内容校验编译器，避免每次 runner 重建工具链导致 mtime 变化使缓存失效
       CCACHE_COMPILERCHECK: content
+      CCACHE_BASEDIR: /mnt/wrt/repo
       CCACHE_SLOPPINESS: file_macro,locale,time_macros
-      CCACHE_MAXSIZE: 5G
+      # 4G 上限配合滚动缓存（保留最近 2 份），避免顶到 10G 仓库缓存配额
+      CCACHE_MAXSIZE: 4G
     steps:
       - name: 准备 /mnt 编译盘
         run: |
@@ -211,6 +213,12 @@ jobs:
           fi
           SHORT_SHA=$(git rev-parse --short=12 HEAD)
           echo "short_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          # 工具链缓存指纹：仅当 toolchain/tools 或相关构建规则变化时失效，
+          # 同一工具链定义下跨上游 commit 复用，避免每次 commit 重编交叉编译器
+          TC_HASH=$(git ls-files -s toolchain tools include/toolchain*.mk include/host*.mk include/gcc*.mk rules.mk \
+                    | git hash-object --stdin | cut -c1-16)
+          echo "toolchain_hash=${TC_HASH}" >> "$GITHUB_OUTPUT"
+          echo "[i] 工具链缓存指纹: ${TC_HASH}"
           mkdir -p "$BUILD_DIR/repo/dl" "$BUILD_DIR/repo/.ccache"
           echo "commit: $(git log -1 --pretty='%h %s')"
 
@@ -280,18 +288,39 @@ jobs:
             echo "[i] 无额外 feed"
           fi
 
-      - name: 恢复 dl + ccache 共享缓存
+      - name: 恢复工具链缓存
+        id: restore_toolchain
         if: ${{ !inputs.check_only }}
         uses: actions/cache/restore@v4
         with:
+          # 已编译好的交叉工具链与 host 工具；按工具链定义指纹命中，跨 commit 复用
           path: |
-            /mnt/wrt/repo/dl
-            /mnt/wrt/repo/.ccache
-          # 所有并行机型共用一份缓存：key 带 run_id + run_attempt，每次运行写入新版本，
-          # 仅首个机型在构建成功后保存，cleanup 只保留最近 1 份，避免顶到 10G 仓库缓存上限。
-          key: zwrt-shared-${{ github.run_id }}-${{ github.run_attempt }}
+            /mnt/wrt/repo/staging_dir/toolchain-*
+            /mnt/wrt/repo/build_dir/toolchain-*
+            /mnt/wrt/repo/staging_dir/host
+            /mnt/wrt/repo/build_dir/host
+          key: zwrt-toolchain-${{ steps.upstream.outputs.toolchain_hash }}
           restore-keys: |
-            zwrt-shared-
+            zwrt-toolchain-
+
+      - name: 恢复 dl 源码包缓存
+        if: ${{ !inputs.check_only }}
+        uses: actions/cache/restore@v4
+        with:
+          path: /mnt/wrt/repo/dl
+          key: zwrt-dl-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            zwrt-dl-
+
+      - name: 恢复 ccache 滚动缓存
+        if: ${{ !inputs.check_only }}
+        uses: actions/cache/restore@v4
+        with:
+          # 独立滚动缓存：每次运行写新 key，恢复最近一次，cleanup 保留最近 2 份
+          path: /mnt/wrt/repo/.ccache
+          key: zwrt-ccache-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            zwrt-ccache-
 
       # 必须排在写 .config 之前：luci 等包只有 feeds 装好后才会进入包索引
       - name: 更新 feeds
@@ -595,16 +624,32 @@ jobs:
           ccache -z || true
           trap 'echo "===== ccache 命中率统计 ====="; ccache -s || true' EXIT
           # PKG_GITBRANCH 置空：version.uc 的 branch 为空，状态栏前端自动过滤，不再追加 LuCI 分支后缀
-          make -j"$(nproc)" PKG_GITBRANCH="" || make -j1 V=s PKG_GITBRANCH=""
+          make -j"$(($(nproc)+1))" PKG_GITBRANCH="" || make -j1 V=s PKG_GITBRANCH=""
 
-      - name: 保存 dl + ccache 共享缓存
-        if: ${{ success() && !inputs.check_only && matrix.device == needs.prepare.outputs.cache_saver }}
+      - name: 保存工具链缓存
+        if: ${{ success() && !inputs.check_only && steps.restore_toolchain.outputs.cache-hit != 'true' && matrix.device == needs.prepare.outputs.cache_saver }}
         uses: actions/cache/save@v4
         with:
           path: |
-            /mnt/wrt/repo/dl
-            /mnt/wrt/repo/.ccache
-          key: zwrt-shared-${{ github.run_id }}-${{ github.run_attempt }}
+            /mnt/wrt/repo/staging_dir/toolchain-*
+            /mnt/wrt/repo/build_dir/toolchain-*
+            /mnt/wrt/repo/staging_dir/host
+            /mnt/wrt/repo/build_dir/host
+          key: zwrt-toolchain-${{ steps.upstream.outputs.toolchain_hash }}
+
+      - name: 保存 dl 源码包缓存
+        if: ${{ success() && !inputs.check_only && matrix.device == needs.prepare.outputs.cache_saver }}
+        uses: actions/cache/save@v4
+        with:
+          path: /mnt/wrt/repo/dl
+          key: zwrt-dl-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: 保存 ccache 滚动缓存
+        if: ${{ success() && !inputs.check_only && matrix.device == needs.prepare.outputs.cache_saver }}
+        uses: actions/cache/save@v4
+        with:
+          path: /mnt/wrt/repo/.ccache
+          key: zwrt-ccache-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: 输出编译信息
         if: always()
@@ -789,6 +834,8 @@ jobs:
       KEEP_ART: '2'
       KEEP_REL: '1'
       KEEP_CACHE: '1'
+      KEEP_CCACHE: '2'
+      KEEP_TOOLCHAIN: '2'
       DEVICES: ${{ needs.prepare.outputs.devices }}
     steps:
       - name: 每个机型只保留最近几次
@@ -801,7 +848,7 @@ jobs:
             echo "[i] 没有机型，跳过清理"
             exit 0
           fi
-          echo "=== 保留 artifact ${KEEP_ART} / release ${KEEP_REL} / cache ${KEEP_CACHE} ==="
+          echo "=== 保留 artifact ${KEEP_ART} / release ${KEEP_REL} / dl ${KEEP_CACHE} / ccache ${KEEP_CCACHE} / toolchain ${KEEP_TOOLCHAIN} ==="
           echo "机型：$devs"
   
           ART=/tmp/art.tsv; REL=/tmp/rel.json; CAC=/tmp/cac.json
@@ -837,12 +884,39 @@ jobs:
                 done
           done
   
-          # 3) 共享 dl + ccache 缓存：只留最近 KEEP_CACHE 份
-          jq -r --arg re '^zwrt-shared-[0-9]+-[0-9]+$' --argjson k "$KEEP_CACHE" \
+          # 3) dl 缓存：只留最近 KEEP_CACHE 份
+          jq -r --arg re '^zwrt-dl-[0-9]+-[0-9]+$' --argjson k "$KEEP_CACHE" \
             'sort_by(.createdAt) | reverse | map(select(.key | test($re))) | .[$k:] | .[].id' "$CAC" \
             | while read -r cid; do
                 [ -n "$cid" ] || continue
-                echo " 删共享 cache id=$cid"
+                echo " 删 dl cache id=$cid"
+                gh cache delete --repo "$repo" "$cid"
+              done
+
+          # 3b) ccache 滚动缓存：保留最近 KEEP_CCACHE 份
+          jq -r --arg re '^zwrt-ccache-[0-9]+-[0-9]+$' --argjson k "$KEEP_CCACHE" \
+            'sort_by(.createdAt) | reverse | map(select(.key | test($re))) | .[$k:] | .[].id' "$CAC" \
+            | while read -r cid; do
+                [ -n "$cid" ] || continue
+                echo " 删 ccache cache id=$cid"
+                gh cache delete --repo "$repo" "$cid"
+              done
+
+          # 3c) 工具链缓存：保留最近 KEEP_TOOLCHAIN 份
+          jq -r --arg re '^zwrt-toolchain-[a-f0-9]+$' --argjson k "$KEEP_TOOLCHAIN" \
+            'sort_by(.createdAt) | reverse | map(select(.key | test($re))) | .[$k:] | .[].id' "$CAC" \
+            | while read -r cid; do
+                [ -n "$cid" ] || continue
+                echo " 删 toolchain cache id=$cid"
+                gh cache delete --repo "$repo" "$cid"
+              done
+
+          # 3d) 旧版共享缓存
+          jq -r --arg re '^zwrt-shared-[0-9]+-[0-9]+$' \
+            'map(select(.key | test($re))) | .[].id' "$CAC" \
+            | while read -r cid; do
+                [ -n "$cid" ] || continue
+                echo " 删旧共享 cache id=$cid"
                 gh cache delete --repo "$repo" "$cid"
               done
   
