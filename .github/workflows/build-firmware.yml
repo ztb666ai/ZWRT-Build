@@ -832,7 +832,7 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       KEEP_ART: '2'
-      KEEP_REL: '1'
+      KEEP_REL: '2'
       KEEP_CACHE: '1'
       KEEP_CCACHE: '2'
       KEEP_TOOLCHAIN: '2'
@@ -875,8 +875,10 @@ jobs:
                 done
   
             # 2) Release：连 tag 一起删
+            # 按 tag 内嵌的 YYMMDD-HHMM 排序（createdAt 等于被 tag 的 commit 时间，
+            # 同一 commit 上的多个 release 会并列，sort_by|reverse 会把刚发布的新版本当旧的删掉）
             jq -r --arg re "^${dev}-[0-9]{6}-[0-9]{4}$" --argjson k "$KEEP_REL" \
-              'sort_by(.createdAt) | reverse | map(select(.tagName | test($re))) | .[$k:] | .[].tagName' "$REL" \
+              'map(select(.tagName | test($re))) | sort_by(.tagName) | reverse | .[$k:] | .[].tagName' "$REL" \
               | while read -r tag; do
                   [ -n "$tag" ] || continue
                   echo " 删 release $tag"
