@@ -87,7 +87,7 @@ jobs:
             list="star_sg350h zte_g7615"
           else
             case "${PRESET}" in
-              default|'') list="zte_g7615" ;;
+              default|'') list="zte_g7615 zte_g7615tv2" ;;
               nowifi_132) list="zte_g7615-nowifi zte_g7615a-nowifi zte_hx5_fm1pro-nowifi cmdc_hx5-fm1pro-nowifi zte_g100-nowifi" ;;
               nowifi_133) list="cmcc_fxm6000-nowifi cmdc_dcmg150-nowifi skyworth_sk-d847n-nowifi skyworth_sk-d849l-nowifi skyworth_sk-d849n-cu-nowifi star_sg659hz-nowifi zte_f7615mv3-nowifi zte_f7615mv30-nowifi zte_f7615tv3-nowifi zte_f7615uv3b-nowifi zte_g100l-cu-nowifi zte_g100p-17n3-256m-nowifi zte_g100s-17n3-nowifi zte_g1615-cmcc-nowifi zte_g7606v6-nowifi zte_g7611v2-nowifi zte_g7615av5-nowifi zte_g7615v2-nowifi zte_g7715v5-nowifi zte_zxslc-sr7420-nowifi" ;;
               all_nowifi) list="zte_g7615-nowifi zte_g7615a-nowifi zte_hx5_fm1pro-nowifi cmdc_hx5-fm1pro-nowifi zte_g100-nowifi cmcc_fxm6000-nowifi cmdc_dcmg150-nowifi skyworth_sk-d847n-nowifi skyworth_sk-d849l-nowifi skyworth_sk-d849n-cu-nowifi star_sg659hz-nowifi zte_f7615mv3-nowifi zte_f7615mv30-nowifi zte_f7615tv3-nowifi zte_f7615uv3b-nowifi zte_g100l-cu-nowifi zte_g100p-17n3-256m-nowifi zte_g100s-17n3-nowifi zte_g1615-cmcc-nowifi zte_g7606v6-nowifi zte_g7611v2-nowifi zte_g7615av5-nowifi zte_g7615v2-nowifi zte_g7715v5-nowifi zte_zxslc-sr7420-nowifi" ;;
