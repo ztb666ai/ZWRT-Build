@@ -84,7 +84,7 @@ jobs:
           if [ "$EVENT" = "schedule" ]; then
             # 定时触发不读面板输入，固定编默认 2 台
             # default|'') list="star_sg350h zte_f7005mv3 zte_g7615" ;;
-            list="star_sg350h zte_g7615"
+            list="zte_g7615 zte_g7615tv2"
           else
             case "${PRESET}" in
               default|'') list="zte_g7615 zte_g7615tv2" ;;
