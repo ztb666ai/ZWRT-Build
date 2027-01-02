@@ -40,24 +40,42 @@ ZWRT-Build/
 | 文件 | 作用 | 不写会怎样 |
 |---|---|---|
 | `build-firmware.yml` | 定义编译、打包、发布、清理全流程 | 无法构建 |
-| `ap-devices.conf` | 一行一个 AP 机型 profile，`#` 开头为注释 | 全部按路由模式构建 |
-| `plugins.conf` | 路由机型插件清单，一行一个包名，`-` 前缀表示强制关闭 | 只编机型默认包 |
+| `ap-devices.conf` | AP 机型白名单，一行一个 profile，`#` 开头为注释；**留空或不存在即关闭 AP 分流，全部照旧** | 全部按默认（路由）路径构建 |
+| `plugins.conf` | 默认（非 AP）插件清单，一行一个包名，`-` 前缀表示强制关闭 | 只编机型默认包 |
 | `plugins-p.conf` | AP 机型插件清单，**替代** `plugins.conf`，不是叠加 | AP 机型报错退出 |
 | `packages.extra.conf` | `包名 仓库地址 包目录`，从外部仓库拉源码 | 外部插件不可用 |
 | `feeds.extra.conf` | 追加 `src-git` feed | 只用上游四个默认 feed |
-| `files/` | 覆盖到固件根目录（如 `files/etc/config/network`） | 使用上游默认配置 |
-| `files-p/` | AP 专属覆盖层，叠加在 `files/` 之上 | AP 沿用 `files/` |
+| `files/` | 覆盖到固件根目录（如 `files/etc/config/network`），所有机型生效 | 使用上游默认配置 |
+| `files-p/` | AP 专属覆盖层，叠加在 `files/` 之上；仅 AP 机型使用 | AP 沿用 `files/` |
 
 同一目录还可以放 `plugins-<机型>.conf`，只对指定机型生效，优先级高于 `plugins.conf` / `plugins-p.conf`。
 
 ### AP 模式（如 G7615TV2）
 
-在 `ap-devices.conf` 中列出的机型走 AP 构建路径，其余机型完全维持默认：
+`ap-devices.conf` 是整个 AP 机制的**总开关**，当前默认写入 `zte_g7615tv2`：
 
-- **插件**：AP 只读 `plugins-p.conf`（不是叠加 `plugins.conf`），非 AP 只读 `plugins.conf`；两者都仍可叠加 `plugins-<机型>.conf` 做单机型微调。
-- **rootfs 文件**：AP 先拷 `files/` 但跳过 `etc/uci-defaults/99-zwrt-luci-defaults`，再叠加 `files-p/`，因此最终只执行 AP 那份 `99-zwrt-p-luci-defaults`（LAN IP 为 `192.168.2.5`，而路由机型为 `192.168.2.1`），不会出现两份 uci-defaults 同时运行。
-- **发布说明**：会标注「模式」、实际使用的插件清单文件，并从对应脚本提取管理地址。
-- 增减 AP 机型只改 `ap-devices.conf`，不需要动 workflow；AP 的插件与默认配置分别改 `plugins-p.conf` 和 `files-p/`。
+- **留空或只有注释（或删除该文件）→ 一切照旧**：所有机型包括 `zte_g7615tv2` 都走默认路径 `plugins.conf` + `files/`，LAN IP 为 `192.168.2.1`；`plugins-p.conf` 与 `files-p/` 仍留在仓库里但不会被读取，不需要删除。
+- **写入某个 profile → 仅该机型切到 AP 路径**，其余机型仍完全维持默认。增减 AP 机型只改这个文件，不用动 workflow。
+
+构建期按 `matrix.device` 分流（设备运行时不参与判断）：
+
+```
+判定 AP 模式：逐行读 ap-devices.conf（忽略 # 注释与空行）→ IS_AP=true/false
+   ├─ IS_AP=false（默认）
+   │    files/ 原样拷入  →  只读 plugins.conf
+   └─ IS_AP=true
+        files/ 拷入时排除 etc/uci-defaults/99-zwrt-luci-defaults
+        + 叠加 files-p/   →  只读 plugins-p.conf（替代，不是叠加）
+   两者最终都可再叠加 plugins-<机型>.conf 做单机型微调
+```
+
+- **插件**：AP 只读 `plugins-p.conf`，非 AP 只读 `plugins.conf`；两者都仍可叠加 `plugins-<机型>.conf`（优先级最高）。当前 `plugins-p.conf` 是 `plugins.conf` 的副本，可按需删减。
+- **rootfs 文件**：AP 先拷 `files/` 但跳过 `etc/uci-defaults/99-zwrt-luci-defaults`，再叠加 `files-p/`，因此 rootfs 里只有一份 `99-zwrt-p-luci-defaults`（LAN IP 为 `192.168.2.5`，而路由机型为 `192.168.2.1`），不会出现两份 uci-defaults 同时运行。后续 AP 专属的 network / firewall 等文件也直接放 `files-p/`。
+- **发布说明**：标注「模式」、实际使用的插件清单文件，并从对应脚本提取管理地址。
+
+**为什么不在一个 `99-zwrt-luci-defaults` 里用 if 判断 AP？** 该脚本是在设备上首次启动时执行的，运行时并不知道自己是哪个 profile 编出来的。要单文件分支，就得在构建期往 rootfs 烤一个标记文件（如 `/etc/zwrt-ap`）让脚本读取，或者在脚本里硬编码 AP 机型名单——后者会和 `ap-devices.conf` 形成两份需要同步维护的清单。独立 `files-p/` 覆盖层把差异留在构建期，脚本保持简单，也方便以后扩展其他 AP 专属配置。
+
+修改 `ap-devices.conf` / `plugins-p.conf` / `files-p/` 后，建议先用 `check_only=true` 跑一次验证包名与配置是否生效。
 
 ---
 
@@ -67,21 +85,23 @@ ZWRT-Build/
 触发（定时 / 手动）
    │
    ├─ 准备 /mnt 编译盘、安装编译依赖（check_only 跳过安装依赖）
-   ├─ 检出本仓库到 cfg/          ← 拿 plugins.conf 等配置
+   ├─ 检出本仓库到 cfg/          ← 拿 plugins.conf、ap-devices.conf 等配置
+   ├─ 判定 AP 模式（按 ap-devices.conf → IS_AP=true/false）
    ├─ 克隆 fxfall/ZWRT 到 /mnt   ← 拿源码，checkout 到 upstream_ref，记录 commit
-   ├─ 拷入 cfg 里的配置清单
-   ├─ 恢复 dl + ccache 共享缓存（check_only 跳过）
+   ├─ 拷入 cfg 里的配置清单（AP 时排除默认 uci-defaults 并叠加 files-p/）
+   ├─ 恢复三类缓存：工具链（按定义指纹）、dl 源码包、ccache 滚动缓存（check_only 跳过）
    ├─ feeds update && install
    ├─ 追加外部插件（同一仓库只 clone 一次）
-   ├─ 应用插件清单 → make defconfig（自动识别子目标，每个包逐个校验，缺一个就报错退出）
+   ├─ 应用插件清单（AP 读 plugins-p.conf，其余读 plugins.conf）→ make defconfig
+   │   └─ 自动识别子目标，每个包逐个校验，缺一个就报错退出
    ├─ 写入版本号（含编译时间戳）
-   ├─ make download && make -j$(nproc)（启用 ccache，失败自动回落 make -j1 V=s）
-   ├─ 按运行编号轮换一个机型任务保存 dl + ccache 共享缓存
-   ├─ 收集产物 → 上传 artifact → 创建 Release
-   └─ 清理：每个机型只保留最近 3 次，共享缓存只保留最近 1 份
+   ├─ make download && make -j$(($(nproc)+1))（启用 ccache，失败自动回落 make -j1 V=s）
+   ├─ 按运行编号轮换一个机型任务保存 dl + ccache 滚动缓存（工具链命中则不重存）
+   ├─ 收集产物 → 上传 artifact → 创建 Release（标注 AP/路由模式与管理地址）
+   └─ 清理：每个机型只保留最近 3 次；工具链 2 份、ccache 2 份、dl 1 份
 ```
 
-关键点：**插件名写错不会白等一小时**。「应用插件清单」这一步会对每个包做 `grep` 校验，名字不存在或依赖不满足时立刻 `::error::` 并退出。`check_only` 模式会跳过编译依赖安装和 `dl + ccache` 共享缓存恢复，只保留上游 clone、feeds 与外部插件准备，通常 2~5 分钟就能出结果——仍远好过等一小时编译完才失败。
+关键点：**插件名写错不会白等一小时**。「应用插件清单」这一步会对每个包做 `grep` 校验，名字不存在或依赖不满足时立刻 `::error::` 并退出。`check_only` 模式会跳过编译依赖安装和三类缓存恢复，只保留上游 clone、feeds 与外部插件准备，通常 2~5 分钟就能出结果——仍远好过等一小时编译完才失败。
 
 ---
 
