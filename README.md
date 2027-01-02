@@ -79,11 +79,12 @@ ZWRT-Build/
 除上面的 WiFi 配置外，`files-p/etc/uci-defaults/99-zwrt-p-luci-defaults` 首次启动时还会依次完成以下设置（按 G7615TV2 编写，其他机型复用前需核对 PCIe 路径与 `macaddr_base`）：
 
 1. **禁用无用服务**：遍历 `odhcpd`、`zte-pond`、`zte-pon-mcast-iso`、`zte-mcast`，若 `/etc/init.d/$SVC` 存在则 `disable` + `stop`。AP 只做接入点，不跑 PON 相关服务与 DHCP 服务端。
-2. **LAN IPv4 改为 DHCP 客户端**：删除 `network.lan` 的 `ipaddr` / `netmask` / `gateway` / `dns` / `dns_metric`，设 `proto='dhcp'`、`hostname='ZWRT-AP'`，附加 ZWRT 私有选项 `sendclientid='auto'`、`multipath='off'`（标准 OpenWrt 会静默忽略）。
-3. **LAN 侧 IPv6 走上级 DHCPv6**：清掉旧节后重建 `network.LanIPV6`（`proto='dhcpv6'`、`device='br-lan'`、`reqaddress='try'`、`reqprefix='auto'`、`norelease='1'`、`ip6ifaceid='eui64'`）。
-4. **关闭 LAN 侧 DHCP / DHCPv6 / RA 服务端**：`dhcp.lan.ignore='1'`、`dhcp.lan.dhcpv6='disabled'`、`dhcp.lan.ra='disabled'`，与禁用 `odhcpd` 形成双保险，避免与上级路由冲突。
-5. **防火墙 LAN zone 全放行**：`firewall.@zone[0].input='ACCEPT'`、`forward='ACCEPT'`。
-6. **U 盘自动挂载**：第一个 U 盘 `/dev/sda1` 挂载到 `/opt`（与路由机型一致）。
+2. **主机名与 PON 光模块默认关闭**：`system.@system[0].hostname='ZWRT-AP'`（LuCI 概览页与 DHCP 客户端主机名统一）；`pon.main.enabled='0'` 关闭「PON 光模块总开关」（上游 preinit 门控 `85_zte_pon_optical_gate` 据此以 `disable_tx=1` 加载驱动，避免光模块发光/注册），`pon.main.auto_calibrate='0'` 关闭「开机自动加载光模块校准表」。
+3. **LAN IPv4 改为 DHCP 客户端**：删除 `network.lan` 的 `ipaddr` / `netmask` / `gateway` / `dns` / `dns_metric`，设 `proto='dhcp'`、`hostname='ZWRT-AP'`，附加 ZWRT 私有选项 `sendclientid='auto'`、`multipath='off'`（标准 OpenWrt 会静默忽略）。
+4. **LAN 侧 IPv6 走上级 DHCPv6**：清掉旧节后重建 `network.LanIPV6`（`proto='dhcpv6'`、`device='br-lan'`、`reqaddress='try'`、`reqprefix='auto'`、`norelease='1'`、`ip6ifaceid='eui64'`）。
+5. **关闭 LAN 侧 DHCP / DHCPv6 / RA 服务端**：`dhcp.lan.ignore='1'`、`dhcp.lan.dhcpv6='disabled'`、`dhcp.lan.ra='disabled'`，与禁用 `odhcpd` 形成双保险，避免与上级路由冲突。
+6. **防火墙 LAN zone 全放行**：`firewall.@zone[0].input='ACCEPT'`、`forward='ACCEPT'`。
+7. **U 盘自动挂载**：第一个 U 盘 `/dev/sda1` 挂载到 `/opt`（与路由机型一致）。
 
 **为什么不在一个 `99-zwrt-luci-defaults` 里用 if 判断 AP？** 该脚本是在设备上首次启动时执行的，运行时并不知道自己是哪个 profile 编出来的。要单文件分支，就得在构建期往 rootfs 烤一个标记文件（如 `/etc/zwrt-ap`）让脚本读取，或者在脚本里硬编码 AP 机型名单——后者会和 `ap-devices.conf` 形成两份需要同步维护的清单。独立 `files-p/` 覆盖层把差异留在构建期，脚本保持简单，也方便以后扩展其他 AP 专属配置。
 
@@ -256,7 +257,7 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279132-zte_g7615-nowifi-squashfs-sysup
 3. `squashfs-sysupgrade.bin` 用于系统内升级；`initramfs.itb` 用于 U-Boot 救砖
 4. 刷入后首次登录**立刻修改密码**
 
-默认管理入口：路由机型为固定 IP `192.168.2.1`（由 `files/etc/uci-defaults/99-zwrt-luci-defaults` 设置）；AP 机型 LAN 为 DHCP 客户端、**没有固定管理 IP**，主机名 `ZWRT-AP`，请从上级路由器的 DHCP 客户端列表查到地址后再访问（由 `files-p/etc/uci-defaults/99-zwrt-p-luci-defaults` 设置）。两者用户均为 `root`，密码按上游默认（空）。刷机有风险，务必保留原厂固件备份。
+默认管理入口：路由机型为固定 IP `192.168.2.1`（由 `files/etc/uci-defaults/99-zwrt-luci-defaults` 设置）；AP 机型 LAN 为 DHCP 客户端、**没有固定管理 IP**，系统主机名与 DHCP 主机名均为 `ZWRT-AP`（LuCI 概览页可见），请从上级路由器的 DHCP 客户端列表查到地址后再访问（由 `files-p/etc/uci-defaults/99-zwrt-p-luci-defaults` 设置）。两者用户均为 `root`，密码按上游默认（空）。刷机有风险，务必保留原厂固件备份。
 
 ## 编入的内容
 

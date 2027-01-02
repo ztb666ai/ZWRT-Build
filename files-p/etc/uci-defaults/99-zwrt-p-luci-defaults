@@ -56,7 +56,18 @@ for SVC in odhcpd zte-pond zte-pon-mcast-iso zte-mcast; do
     fi
 done
 
-# ============ 3. LAN 改为 DHCP 客户端（有线 AP 模式） ============
+# ============ 3. 主机名 + PON 光模块默认关闭 ============
+# LuCI 概览页主机名与 DHCP 客户端主机名统一为 ZWRT-AP
+uci -q set system.@system[0].hostname='ZWRT-AP'
+uci -q commit system
+
+# AP 只做接入点：关闭 PON 光模块总开关与开机自动加载校准表
+# pon.main.enabled='0' 也会让 preinit 门控 85_zte_pon_optical_gate 以 disable_tx=1 加载驱动
+uci -q set pon.main.enabled='0'
+uci -q set pon.main.auto_calibrate='0'
+uci -q commit pon
+
+# ============ 4. LAN 改为 DHCP 客户端（有线 AP 模式） ============
 uci -q delete network.lan.ipaddr
 uci -q delete network.lan.netmask
 uci -q delete network.lan.gateway
@@ -68,7 +79,7 @@ uci -q set network.lan.hostname='ZWRT-AP'
 uci -q set network.lan.sendclientid='auto'
 uci -q set network.lan.multipath='off'
 
-# ============ 4. LAN 侧 IPv6 走上级 DHCPv6 ============
+# ============ 5. LAN 侧 IPv6 走上级 DHCPv6 ============
 # 清理可能存在的旧节（while 保证全部删净）
 while uci -q delete network.LanIPV6; do :; done
 uci set network.LanIPV6=interface
@@ -81,19 +92,19 @@ uci set network.LanIPV6.ip6ifaceid='eui64'
 
 uci -q commit network
 
-# ============ 5. 关闭 LAN DHCP/DHCPv6/RA 服务端 ============
-# 注意：odhcpd 服务已在第0节禁用，这里是双保险
+# ============ 6. 关闭 LAN DHCP/DHCPv6/RA 服务端 ============
+# 注意：odhcpd 服务已在第2节禁用，这里是双保险
 uci -q set dhcp.lan.ignore='1'
 uci -q set dhcp.lan.dhcpv6='disabled'
 uci -q set dhcp.lan.ra='disabled'
 uci -q commit dhcp
 
-# ============ 6. AP 模式：LAN zone 全放行（可选） ============
+# ============ 7. AP 模式：LAN zone 全放行（可选） ============
 uci -q set firewall.@zone[0].input='ACCEPT'
 uci -q set firewall.@zone[0].forward='ACCEPT'
 uci -q commit firewall
 
-# ============ 7. 第一个 U 盘 /dev/sda1 自动挂载到 /opt ============
+# ============ 8. 第一个 U 盘 /dev/sda1 自动挂载到 /opt ============
 if command -v block >/dev/null 2>&1; then
     mkdir -p /opt          # 先保证挂载点存在，即使后面 uci 出错也不影响 /opt 可用
     touch /etc/config/fstab
