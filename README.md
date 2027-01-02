@@ -12,7 +12,7 @@
 
 - 源码永远是上游最新（或你指定的某个 ref），不持有副本，不存在 fork 同步冲突
 - 插件清单、外部包来源、构建参数全部在这里版本化管理
-- 构建产物发布在本仓库的 Releases，按机型分 tag，自动保留最近 1 次
+- 构建产物发布在本仓库的 Releases，按机型分 tag（AP 与路由模式分开），自动保留最近 2 次
 
 ## 这不是什么
 
@@ -54,7 +54,7 @@ ZWRT-Build/
 
 `ap-devices.conf` 是整个 AP 机制的**总开关**，当前默认写入 `zte_g7615tv2`：
 
-- **留空或只有注释（或删除该文件）→ 一切照旧**：所有机型包括 `zte_g7615tv2` 都走默认路径 `plugins.conf` + `files/`，LAN IP 为 `DHCP自动获得`；`plugins-p.conf` 与 `files-p/` 仍留在仓库里但不会被读取，不需要删除。
+- **留空或只有注释（或删除该文件）→ 一切照旧**：所有机型包括 `zte_g7615tv2` 都走默认路径 `plugins.conf` + `files/`，LAN IP 为 `192.168.2.1`；`plugins-p.conf` 与 `files-p/` 仍留在仓库里但不会被读取，不需要删除。
 - **写入某个 profile → 仅该机型切到 AP 路径**，其余机型仍完全维持默认。增减 AP 机型只改这个文件，不用动 workflow。
 
 构建期按 `matrix.device` 分流（设备运行时不参与判断）：
@@ -70,9 +70,20 @@ ZWRT-Build/
 ```
 
 - **插件**：AP 只读 `plugins-p.conf`，非 AP 只读 `plugins.conf`；两者都仍可叠加 `plugins-<机型>.conf`（优先级最高）。当前 `plugins-p.conf` 是 `plugins.conf` 的副本，可按需删减。
-- **rootfs 文件**：AP 先拷 `files/` 但跳过 `etc/uci-defaults/99-zwrt-luci-defaults`，再叠加 `files-p/`，因此 rootfs 里只有一份 `99-zwrt-p-luci-defaults`（LAN IP 为 `192.168.2.5`，而路由机型为 `192.168.2.1`），不会出现两份 uci-defaults 同时运行。后续 AP 专属的 network / firewall 等文件也直接放 `files-p/`。
-- **WiFi**：AP 脚本按 G7615TV2 的 PCIe 路径与 `macaddr_base` 重建 `wireless`，默认**仅开启 5G**（`radio1`：channel 48 / HE160 / SSID `ChinaNetHome`，密码为占位符 `CHANGE-ME-WIFI-KEY`，刷机后需自行修改），2.4G `radio0` 保持关闭。
-- **产物与发布**：AP 的 artifact 与 Release tag/名称带 `-ap` 后缀（如 `zte_g7615tv2-ap-270102-1215`），路由模式保持原格式（如 `zte_g7615tv2-270102-1215`）；两者历史分开，各保留最近 2 份。发布说明内标注「模式」、实际使用的插件清单文件，并从对应脚本提取管理地址。
+- **rootfs 文件**：AP 先拷 `files/` 但跳过 `etc/uci-defaults/99-zwrt-luci-defaults`，再叠加 `files-p/`，因此 rootfs 里只有一份 `99-zwrt-p-luci-defaults`（LAN 改为 DHCP 自动获取，并禁用 PON / `odhcpd` 等服务；路由机型仍用 `99-zwrt-luci-defaults` 固定 `192.168.2.1`），不会出现两份 uci-defaults 同时运行。后续 AP 专属的 network / firewall 等文件也直接放 `files-p/`。
+- **WiFi**：AP 脚本先清掉固件预置的 `radio0` / `default_radio0` / `radio1` / `default_radio1`，再按 G7615TV2 的 PCIe 路径与 `macaddr_base` 重建 `wireless`，默认**仅开启 5G**（`radio1`：channel 48 / HE160 / country CN / SSID `ChinaNetHome` / `psk-mixed`，密码写在脚本 `wireless.default_radio1.key` 中，刷机后请第一时间修改），2.4G `radio0` 保持关闭。
+- **产物与发布**：AP 的 artifact 与 Release tag/名称带 `-ap` 后缀（如 `zte_g7615tv2-ap-270102-1215`），路由模式保持原格式（如 `zte_g7615tv2-270102-1215`）；两者历史分开，各保留最近 2 份。发布说明内标注「模式」与实际使用的插件清单文件。
+
+#### AP 模式网络与服务默认行为
+
+除上面的 WiFi 配置外，`files-p/etc/uci-defaults/99-zwrt-p-luci-defaults` 首次启动时还会依次完成以下设置（按 G7615TV2 编写，其他机型复用前需核对 PCIe 路径与 `macaddr_base`）：
+
+1. **禁用无用服务**：遍历 `odhcpd`、`zte-pond`、`zte-pon-mcast-iso`、`zte-mcast`，若 `/etc/init.d/$SVC` 存在则 `disable` + `stop`。AP 只做接入点，不跑 PON 相关服务与 DHCP 服务端。
+2. **LAN IPv4 改为 DHCP 客户端**：删除 `network.lan` 的 `ipaddr` / `netmask` / `gateway` / `dns` / `dns_metric`，设 `proto='dhcp'`、`hostname='ZWRT-AP'`，附加 ZWRT 私有选项 `sendclientid='auto'`、`multipath='off'`（标准 OpenWrt 会静默忽略）。
+3. **LAN 侧 IPv6 走上级 DHCPv6**：清掉旧节后重建 `network.LanIPV6`（`proto='dhcpv6'`、`device='br-lan'`、`reqaddress='try'`、`reqprefix='auto'`、`norelease='1'`、`ip6ifaceid='eui64'`）。
+4. **关闭 LAN 侧 DHCP / DHCPv6 / RA 服务端**：`dhcp.lan.ignore='1'`、`dhcp.lan.dhcpv6='disabled'`、`dhcp.lan.ra='disabled'`，与禁用 `odhcpd` 形成双保险，避免与上级路由冲突。
+5. **防火墙 LAN zone 全放行**：`firewall.@zone[0].input='ACCEPT'`、`forward='ACCEPT'`。
+6. **U 盘自动挂载**：第一个 U 盘 `/dev/sda1` 挂载到 `/opt`（与路由机型一致）。
 
 **为什么不在一个 `99-zwrt-luci-defaults` 里用 if 判断 AP？** 该脚本是在设备上首次启动时执行的，运行时并不知道自己是哪个 profile 编出来的。要单文件分支，就得在构建期往 rootfs 烤一个标记文件（如 `/etc/zwrt-ap`）让脚本读取，或者在脚本里硬编码 AP 机型名单——后者会和 `ap-devices.conf` 形成两份需要同步维护的清单。独立 `files-p/` 覆盖层把差异留在构建期，脚本保持简单，也方便以后扩展其他 AP 专属配置。
 
@@ -98,8 +109,8 @@ ZWRT-Build/
    ├─ 写入版本号（含编译时间戳）
    ├─ make download && make -j$(($(nproc)+1))（启用 ccache，失败自动回落 make -j1 V=s）
    ├─ 按运行编号轮换一个机型任务保存 dl + ccache 滚动缓存（工具链命中则不重存）
-   ├─ 收集产物 → 上传 artifact → 创建 Release（标注 AP/路由模式与管理地址）
-   └─ 清理：每个机型只保留最近 3 次；工具链 2 份、ccache 2 份、dl 1 份
+   ├─ 收集产物 → 上传 artifact → 创建 Release（标注 AP/路由模式）
+   └─ 清理：每个机型（AP / 路由分开）保留 artifact 2 份、Release 2 份；工具链 2 份、ccache 2 份、dl 1 份
 ```
 
 关键点：**插件名写错不会白等一小时**。「应用插件清单」这一步会对每个包做 `grep` 校验，名字不存在或依赖不满足时立刻 `::error::` 并退出。`check_only` 模式会跳过编译依赖安装和三类缓存恢复，只保留上游 clone、feeds 与外部插件准备，通常 2~5 分钟就能出结果——仍远好过等一小时编译完才失败。
@@ -233,7 +244,7 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279132-zte_g7615-nowifi-squashfs-sysup
 **保留策略**
 
 - Actions artifact：30 天
-- Release：每个机型自动保留最近 1 次
+- Release：每个机型（AP / 路由分开）自动保留最近 2 次
 - Actions 缓存：拆成三类独立缓存——**工具链缓存**（按 `toolchain/`+`tools/` 的 git 索引指纹命中，跨 commit 复用，保留最近 2 份）、**dl 源码包缓存**（保留最近 1 份）、**ccache 滚动缓存**（每次运行写新版本，保留最近 2 份）；旧版 `zwrt-shared-*` 等缓存会被自动清理
 
 ---
@@ -245,7 +256,7 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279132-zte_g7615-nowifi-squashfs-sysup
 3. `squashfs-sysupgrade.bin` 用于系统内升级；`initramfs.itb` 用于 U-Boot 救砖
 4. 刷入后首次登录**立刻修改密码**
 
-默认管理地址：路由机型 `192.168.2.1`（由 `files/etc/uci-defaults/99-zwrt-luci-defaults` 设置），AP 机型 `192.168.2.5`（由 `files-p/etc/uci-defaults/99-zwrt-p-luci-defaults` 设置）；用户 `root`，密码按上游默认（空）。刷机有风险，务必保留原厂固件备份。
+默认管理入口：路由机型为固定 IP `192.168.2.1`（由 `files/etc/uci-defaults/99-zwrt-luci-defaults` 设置）；AP 机型 LAN 为 DHCP 客户端、**没有固定管理 IP**，主机名 `ZWRT-AP`，请从上级路由器的 DHCP 客户端列表查到地址后再访问（由 `files-p/etc/uci-defaults/99-zwrt-p-luci-defaults` 设置）。两者用户均为 `root`，密码按上游默认（空）。刷机有风险，务必保留原厂固件备份。
 
 ## 编入的内容
 
