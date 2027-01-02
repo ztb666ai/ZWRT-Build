@@ -755,21 +755,26 @@ jobs:
           # ---------- 1) 管理入口：LAN IP 与 Web 端口 ----------
           LAN_IP=""
           PORT="80"
-          if [ "${IS_AP:-false}" = "true" ]; then
-            MODE_DESC="AP（plugins-p.conf + files-p/）"
-            DEFAULT_SCRIPT="files/etc/uci-defaults/99-zwrt-p-luci-defaults"
-          else
-            MODE_DESC="路由（plugins.conf）"
-            DEFAULT_SCRIPT="files/etc/uci-defaults/99-zwrt-luci-defaults"
-          fi
-          if [ -f "$DEFAULT_SCRIPT" ]; then
-            LAN_IP=$(grep -oP "network\.lan\.ipaddr='?\K[0-9.]+" \
-              "$DEFAULT_SCRIPT" | head -1)
-          fi
-          [ -n "$LAN_IP" ] || LAN_IP="192.168.1.1"
           if [ -f files/etc/config/uhttpd ]; then
             L=$(grep -m1 'listen_http' files/etc/config/uhttpd | awk '{print $NF}' || true)
             [ -n "$L" ] && PORT="${L##*:}"
+          fi
+          if [ "${IS_AP:-false}" = "true" ]; then
+            MODE_DESC="AP（plugins-p.conf + files-p/）"
+            # AP 的 LAN 为 DHCP 客户端，无静态管理 IP；从脚本提取 hostname 供查找
+            AP_HOST=$(grep -oP "network\.lan\.hostname='?\K[^']+" \
+              files/etc/uci-defaults/99-zwrt-p-luci-defaults 2>/dev/null | head -1 || true)
+            [ -n "$AP_HOST" ] || AP_HOST="ZWRT-AP"
+            LAN_ADDR="DHCP 自动获取（主机名 ${AP_HOST}，见上级路由器 DHCP 客户端列表），Web 端口 ${PORT}"
+          else
+            MODE_DESC="路由（plugins.conf）"
+            DEFAULT_SCRIPT="files/etc/uci-defaults/99-zwrt-luci-defaults"
+            if [ -f "$DEFAULT_SCRIPT" ]; then
+              LAN_IP=$(grep -oP "network\.lan\.ipaddr='?\K[0-9.]+" \
+                "$DEFAULT_SCRIPT" | head -1)
+            fi
+            [ -n "$LAN_IP" ] || LAN_IP="192.168.1.1"
+            LAN_ADDR="http://${LAN_IP}:${PORT}/"
           fi
 
           # ---------- 2) 账号 / 密码 ----------
@@ -798,7 +803,7 @@ jobs:
             echo "|---|---|"
             echo "| 机型 | \`${DEVICE}\` |"
             echo "| 模式 | ${MODE_DESC} |"
-            echo "| 管理地址 | http://${LAN_IP}:${PORT}/ |"
+            echo "| 管理地址 | ${LAN_ADDR} |"
             echo "| 登录用户 | \`root\` |"
             echo "| 登录密码 | ${PW_DESC} |"
             echo "| 固件版本 | \`${VERSION}\` |"
