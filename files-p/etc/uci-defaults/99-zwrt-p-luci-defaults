@@ -1,8 +1,51 @@
 #!/bin/sh
-# ============ 1. 默认关闭所有 WiFi radio ============
-for r in $(uci -q show wireless 2>/dev/null | grep -oE '^wireless\.radio[0-9]+' | sort -u); do
-	uci -q set "$r.disabled=1"
+# ============ 1. AP 模式 WiFi（G7615TV2：仅开启 5G，2.4G 关闭） ============
+# 先清掉旧段，避免固件预置的 radio 配置残留
+for s in radio0 default_radio0 radio1 default_radio1; do
+    while uci -q delete "wireless.$s"; do :; done
 done
+
+uci -q batch <<-EOF
+set wireless.radio0='wifi-device'
+set wireless.radio0.type='mac80211'
+set wireless.radio0.path='soc/15202000.pcie/pci0001:00/0001:00:00.0/0001:01:00.0'
+set wireless.radio0.legacy_rates='0'
+set wireless.radio0.band='2g'
+set wireless.radio0.channel='1'
+set wireless.radio0.htmode='HE40'
+set wireless.radio0.country='CN'
+set wireless.radio0.macaddr_base='8a:c7:8f:ed:a5:77'
+set wireless.radio0.disabled='1'
+set wireless.radio0.zte_defaults_seeded='1'
+
+set wireless.default_radio0='wifi-iface'
+set wireless.default_radio0.device='radio0'
+set wireless.default_radio0.network='lan'
+set wireless.default_radio0.mode='ap'
+set wireless.default_radio0.ssid='ZWRT-2G'
+set wireless.default_radio0.encryption='none'
+set wireless.default_radio0.disabled='0'
+
+set wireless.radio1='wifi-device'
+set wireless.radio1.type='mac80211'
+set wireless.radio1.path='soc/15202000.pcie/pci0001:00/0001:00:00.0/0001:01:00.0+1'
+set wireless.radio1.band='5g'
+set wireless.radio1.channel='48'
+set wireless.radio1.htmode='HE160'
+set wireless.radio1.country='CN'
+set wireless.radio1.macaddr_base='8a:c7:8f:ed:a5:87'
+set wireless.radio1.disabled='0'
+set wireless.radio1.zte_defaults_seeded='1'
+
+set wireless.default_radio1='wifi-iface'
+set wireless.default_radio1.device='radio1'
+set wireless.default_radio1.network='lan'
+set wireless.default_radio1.mode='ap'
+set wireless.default_radio1.ssid='ChinaNetHome'
+set wireless.default_radio1.encryption='psk-mixed'
+set wireless.default_radio1.key='CHANGE-ME-WIFI-KEY'
+set wireless.default_radio1.disabled='0'
+EOF
 uci -q commit wireless
 
 # ============ 2. AP 默认 LAN IP = 192.168.2.5 ============
