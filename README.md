@@ -54,7 +54,7 @@ ZWRT-Build/
 
 `ap-devices.conf` 是整个 AP 机制的**总开关**，当前默认写入 `zte_g7615tv2`：
 
-- **留空或只有注释（或删除该文件）→ 一切照旧**：所有机型包括 `zte_g7615tv2` 都走默认路径 `plugins.conf` + `files/`，LAN IP 为 `192.168.2.1`；`plugins-p.conf` 与 `files-p/` 仍留在仓库里但不会被读取，不需要删除。
+- **留空或只有注释（或删除该文件）→ 一切照旧**：所有机型包括 `zte_g7615tv2` 都走默认路径 `plugins.conf` + `files/`，LAN IP 为 `DHCP自动获得`；`plugins-p.conf` 与 `files-p/` 仍留在仓库里但不会被读取，不需要删除。
 - **写入某个 profile → 仅该机型切到 AP 路径**，其余机型仍完全维持默认。增减 AP 机型只改这个文件，不用动 workflow。
 
 构建期按 `matrix.device` 分流（设备运行时不参与判断）：
