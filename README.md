@@ -27,22 +27,37 @@
 ```
 ZWRT-Build/
 ├── .github/workflows/build-firmware.yml   # 唯一的构建流程
-├── plugins.conf                            # 插件清单（会被拷进源码树）
+├── ap-devices.conf                         # AP 模式机型白名单（一行一个 profile）
+├── plugins.conf                            # 路由（非 AP）插件清单
+├── plugins-p.conf                          # AP 插件清单（替代 plugins.conf）
 ├── packages.extra.conf                     # 上游没有、需要从 GitHub 拉源码的包
 ├── feeds.extra.conf                        # 可选：额外 feed
-├── files/                                  # 可选：覆盖到固件根目录的文件
+├── files/                                  # 覆盖到固件根目录的文件（所有机型）
+├── files-p/                                # AP 专属 rootfs 覆盖层（叠加在 files/ 之上）
 └── README.md
 ```
 
 | 文件 | 作用 | 不写会怎样 |
 |---|---|---|
 | `build-firmware.yml` | 定义编译、打包、发布、清理全流程 | 无法构建 |
-| `plugins.conf` | 一行一个包名，`-` 前缀表示强制关闭 | 只编机型默认包 |
+| `ap-devices.conf` | 一行一个 AP 机型 profile，`#` 开头为注释 | 全部按路由模式构建 |
+| `plugins.conf` | 路由机型插件清单，一行一个包名，`-` 前缀表示强制关闭 | 只编机型默认包 |
+| `plugins-p.conf` | AP 机型插件清单，**替代** `plugins.conf`，不是叠加 | AP 机型报错退出 |
 | `packages.extra.conf` | `包名 仓库地址 包目录`，从外部仓库拉源码 | 外部插件不可用 |
 | `feeds.extra.conf` | 追加 `src-git` feed | 只用上游四个默认 feed |
-| `files/` | 直接覆盖到固件根目录（如 `files/etc/config/network`） | 使用上游默认配置 |
+| `files/` | 覆盖到固件根目录（如 `files/etc/config/network`） | 使用上游默认配置 |
+| `files-p/` | AP 专属覆盖层，叠加在 `files/` 之上 | AP 沿用 `files/` |
 
-同一目录还可以放 `plugins-<机型>.conf`，只对指定机型生效，优先级高于 `plugins.conf`。
+同一目录还可以放 `plugins-<机型>.conf`，只对指定机型生效，优先级高于 `plugins.conf` / `plugins-p.conf`。
+
+### AP 模式（如 G7615TV2）
+
+在 `ap-devices.conf` 中列出的机型走 AP 构建路径，其余机型完全维持默认：
+
+- **插件**：AP 只读 `plugins-p.conf`（不是叠加 `plugins.conf`），非 AP 只读 `plugins.conf`；两者都仍可叠加 `plugins-<机型>.conf` 做单机型微调。
+- **rootfs 文件**：AP 先拷 `files/` 但跳过 `etc/uci-defaults/99-zwrt-luci-defaults`，再叠加 `files-p/`，因此最终只执行 AP 那份 `99-zwrt-p-luci-defaults`（LAN IP 为 `192.168.2.5`，而路由机型为 `192.168.2.1`），不会出现两份 uci-defaults 同时运行。
+- **发布说明**：会标注「模式」、实际使用的插件清单文件，并从对应脚本提取管理地址。
+- 增减 AP 机型只改 `ap-devices.conf`，不需要动 workflow；AP 的插件与默认配置分别改 `plugins-p.conf` 和 `files-p/`。
 
 ---
 
@@ -72,7 +87,7 @@ ZWRT-Build/
 
 ## 支持的机型
 
-上游 `master` 已把 **ZX279132 / ZX279133** 拆成两个独立子目标，`target/linux/zte/image/` 共定义了 **17 个常规机型 + 25 个 `-nowifi` 变体 = 42 个 profile**，**全部 42 台都已接入工作流**，通过 `preset` 预设 + `devices` 机型清单选择（GitHub 限制 `workflow_dispatch` 最多 25 个 inputs，无法为每台机型单独放勾选框）；手动默认预设 `default` 为前 3 台（SG350H / F7005MV3 / G7615），并行上限 4。
+上游 `master` 已把 **ZX279132 / ZX279133** 拆成两个独立子目标，`target/linux/zte/image/` 共定义了 **18 个常规机型 + 25 个 `-nowifi` 变体 = 43 个 profile**，**全部 43 台都已接入工作流**，通过 `preset` 预设 + `devices` 机型清单选择（GitHub 限制 `workflow_dispatch` 最多 25 个 inputs，无法为每台机型单独放勾选框）；手动默认预设 `default` 为 2 台（`zte_g7615` 路由 + `zte_g7615tv2` AP），并行上限 4。
 
 子目标由工作流根据上游 `image/Makefile` 的 `ZX279132_COMMUNITY_MKS` 清单与 `ifeq ($(SUBTARGET),...)` 门控自动判定，文件名里会带上对应的 `zte-zx279132` / `zte-zx279133`。
 
@@ -130,7 +145,7 @@ NoWiFi 变体禁用 PCIe / Wi-Fi 驱动与供电以降低功耗，**不带无线
 | `dev_zte_g7715v5-nowifi` | `zte_g7715v5-nowifi` | zx279133 | ZTE ZXHN G7715V5 NoWiFi |
 | `dev_zte_zxslc-sr7420-nowifi` | `zte_zxslc-sr7420-nowifi` | zx279133 | ZTE ZXSLC SR7420 NoWiFi |
 
-手动触发时默认预设 `default` 编前 3 台（SG350H / F7005MV3 / G7615）；定时触发（`schedule`）不读取面板输入，固定编 `star_sg350h` + `zte_g7615` 两台。
+手动触发时默认预设 `default` 编 `zte_g7615`（路由）+ `zte_g7615tv2`（AP）两台；定时触发（`schedule`）不读取面板输入，同样固定编这两台。
 
 ### 接入一个新机型
 
@@ -149,7 +164,7 @@ Actions → 左侧 `Build Firmware` → `Run workflow`，按需勾选：
 
 | 参数 | 默认 | 说明 |
 |---|:---:|---|
-| `preset` | `default` | 机型预设：`default`（3 台）、`nowifi_132`（5 台）、`nowifi_133`（20 台）、`all_nowifi`（25 台）、`all`（42 台）、`custom`（仅按 `devices`） |
+| `preset` | `default` | 机型预设：`default`（2 台：G7615 + G7615TV2）、`nowifi_132`（5 台）、`nowifi_133`（20 台）、`all_nowifi`（25 台）、`all`（43 台）、`custom`（仅按 `devices`） |
 | `devices` | 留空 | 逗号/空格分隔的 profile 列表，可单独用，也可在预设基础上追加，例如 `zte_g7615-nowifi, zte_g7615a-nowifi` |
 | `release` | ✅ | 编完创建 Release；定时触发总是创建 |
 | `check_only` | ⬜ | 只验证配置不编译，约 2~5 分钟，用来验证包名 |
@@ -159,7 +174,7 @@ Actions → 左侧 `Build Firmware` → `Run workflow`，按需勾选：
 
 只想验证配置时勾 `check_only` 即可，编译、上传 artifact 和 Release 都会自动跳过（不需要再手动关 `release`）。
 
-`preset=custom` 且 `devices` 为空会直接 `::error::` 退出，不会偷偷回落到默认三台（回落只对定时触发生效）。
+`preset=custom` 且 `devices` 为空会直接 `::error::` 退出，不会偷偷回落到默认两台（回落只对定时触发生效）。
 
 
 ## 固定上游版本
@@ -209,11 +224,11 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279132-zte_g7615-nowifi-squashfs-sysup
 3. `squashfs-sysupgrade.bin` 用于系统内升级；`initramfs.itb` 用于 U-Boot 救砖
 4. 刷入后首次登录**立刻修改密码**
 
-默认管理地址 `192.168.1.1`，用户 `root`，密码按上游默认（空）。刷机有风险，务必保留原厂固件备份。
+默认管理地址：路由机型 `192.168.2.1`（由 `files/etc/uci-defaults/99-zwrt-luci-defaults` 设置），AP 机型 `192.168.2.5`（由 `files-p/etc/uci-defaults/99-zwrt-p-luci-defaults` 设置）；用户 `root`，密码按上游默认（空）。刷机有风险，务必保留原厂固件备份。
 
 ## 编入的内容
 
-插件清单以 `plugins.conf` 为准，当前实际启用的内容包括：
+路由机型的插件清单以 `plugins.conf` 为准，AP 机型以 `plugins-p.conf` 为准（当前是 `plugins.conf` 的副本），当前实际启用的内容包括：
 
 - **ZTE 光猫（机型默认）**：`luci-app-zte-pon`、`luci-app-zte-sqm`、`npu-qos`、`sqm-npu-policy`（NPU 硬件整形，Smart SQM v4，含 USB WAN 自动选择与热插拔）、`zte-pon-tools`、`zte-core`
 - **ZTE 专用功能**：`luci-app-zte-iptv` + `zte-iptv-omcproxy` + `zte-iptv-msd`（IPTV）、`luci-app-zte-mesh`（EasyMesh 管理，配合上游 `zte-meshd`）

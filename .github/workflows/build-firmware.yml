@@ -195,6 +195,22 @@ jobs:
           path: cfg
           fetch-depth: 1
 
+      - name: 判定 AP 模式
+        run: |
+          set -euo pipefail
+          cfg="$GITHUB_WORKSPACE/cfg"
+          IS_AP=false
+          if [ -f "$cfg/ap-devices.conf" ]; then
+            while IFS= read -r raw || [ -n "$raw" ]; do
+              line="${raw%%#*}"
+              line=$(printf '%s' "$line" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+              [ -z "$line" ] && continue
+              if [ "$line" = "$DEVICE" ]; then IS_AP=true; break; fi
+            done < "$cfg/ap-devices.conf"
+          fi
+          echo "IS_AP=${IS_AP}" >> "$GITHUB_ENV"
+          echo "[i] 机型 ${DEVICE} 模式: ${IS_AP}（AP 用 plugins-p.conf + files-p/，其余用 plugins.conf + files/）"
+
       - name: 拉取上游源码到 /mnt
         id: upstream
         run: |
@@ -228,14 +244,28 @@ jobs:
           cfg="$GITHUB_WORKSPACE/cfg"
           cd "$BUILD_DIR/repo"
           shopt -s nullglob
-          for f in plugins.conf plugins-*.conf packages.extra.conf feeds.extra.conf; do
-            [ -e "$cfg/$f" ] || continue
-            cp -v "$cfg/$f" .
+          # 在 $cfg 目录展开通配（不能在源码树展开，否则 plugins-*.conf 永远匹配不到）
+          # plugins-p.conf / plugins-<机型>.conf 都会拷入，实际用哪份由「应用插件清单」按 IS_AP 决定
+          for f in "$cfg"/plugins.conf "$cfg"/plugins-*.conf "$cfg"/packages.extra.conf "$cfg"/feeds.extra.conf; do
+            [ -e "$f" ] || continue
+            cp -v "$f" .
           done
           if [ -d "$cfg/files" ]; then
             mkdir -p files
-            cp -a "$cfg/files/." files/
-            echo "[i] 已应用 files/ 覆盖目录（并入源码树 files/，编译时打进 rootfs）"
+            if [ "${IS_AP:-false}" = "true" ]; then
+              # AP 模式：排除默认 uci-defaults，避免与 files-p/ 中的 AP 版同时执行
+              (cd "$cfg/files" && tar cf - --exclude='etc/uci-defaults/99-zwrt-luci-defaults' .) \
+                | (cd files && tar xf -)
+              echo "[i] AP 模式：已应用 files/（排除默认 99-zwrt-luci-defaults）"
+            else
+              cp -a "$cfg/files/." files/
+              echo "[i] 已应用 files/ 覆盖目录（并入源码树 files/，编译时打进 rootfs）"
+            fi
+          fi
+          if [ "${IS_AP:-false}" = "true" ] && [ -d "$cfg/files-p" ]; then
+            mkdir -p files
+            cp -a "$cfg/files-p/." files/
+            echo "[i] AP 模式：已叠加 files-p/ 覆盖层"
           fi
           echo "[i] 当前配置清单:"
           ls -l plugins*.conf packages.extra.conf feeds.extra.conf 2>/dev/null || true
@@ -499,12 +529,20 @@ jobs:
           cd "$BUILD_DIR/repo"
 
           conf_files=()
-          [ -f plugins.conf ] && conf_files+=("plugins.conf")
+          if [ "${IS_AP:-false}" = "true" ]; then
+            # AP 机型使用 plugins-p.conf 替代 plugins.conf（不是叠加）
+            [ -f plugins-p.conf ] || { echo "::error::AP 机型 ${DEVICE} 缺少 plugins-p.conf"; exit 1; }
+            conf_files+=("plugins-p.conf")
+          else
+            [ -f plugins.conf ] && conf_files+=("plugins.conf")
+          fi
+          # 单机型微调（优先级最高，AP / 非 AP 都生效）
           [ -f "plugins-${DEVICE}.conf" ] && conf_files+=("plugins-${DEVICE}.conf")
           if [ ${#conf_files[@]} -eq 0 ]; then
-            echo "[i] 没有 plugins.conf，保持默认配置"
+            echo "[i] 没有插件清单，保持默认配置"
             exit 0
           fi
+          echo "PLUGIN_CONF=${conf_files[*]}" >> "$GITHUB_ENV"
 
           add_list=""
           del_list=""
@@ -709,9 +747,16 @@ jobs:
           # ---------- 1) 管理入口：LAN IP 与 Web 端口 ----------
           LAN_IP=""
           PORT="80"
-          if [ -f files/etc/uci-defaults/99-zwrt-luci-defaults ]; then
-          	LAN_IP=$(grep -oP "network\.lan\.ipaddr='?\K[0-9.]+" \
-          		files/etc/uci-defaults/99-zwrt-luci-defaults | head -1)
+          if [ "${IS_AP:-false}" = "true" ]; then
+            MODE_DESC="AP（plugins-p.conf + files-p/）"
+            DEFAULT_SCRIPT="files/etc/uci-defaults/99-zwrt-p-luci-defaults"
+          else
+            MODE_DESC="路由（plugins.conf）"
+            DEFAULT_SCRIPT="files/etc/uci-defaults/99-zwrt-luci-defaults"
+          fi
+          if [ -f "$DEFAULT_SCRIPT" ]; then
+            LAN_IP=$(grep -oP "network\.lan\.ipaddr='?\K[0-9.]+" \
+              "$DEFAULT_SCRIPT" | head -1)
           fi
           [ -n "$LAN_IP" ] || LAN_IP="192.168.1.1"
           if [ -f files/etc/config/uhttpd ]; then
@@ -744,6 +789,7 @@ jobs:
             echo "| 项目 | 值 |"
             echo "|---|---|"
             echo "| 机型 | \`${DEVICE}\` |"
+            echo "| 模式 | ${MODE_DESC} |"
             echo "| 管理地址 | http://${LAN_IP}:${PORT}/ |"
             echo "| 登录用户 | \`root\` |"
             echo "| 登录密码 | ${PW_DESC} |"
@@ -755,7 +801,8 @@ jobs:
             echo
             echo "### 编入的插件"
             echo
-            echo "- 插件清单：${JOIN_E:-（plugins.conf 未勾选额外插件，仅机型默认包）}"
+            echo "- 插件清单文件：\`${PLUGIN_CONF:-plugins.conf}\`"
+            echo "- 插件清单：${JOIN_E:-（未勾选额外插件，仅机型默认包）}"
             if [ -n "$JOIN_L" ]; then echo "- LuCI 界面：${JOIN_L}"; fi
             echo "- 完整包清单：附件 \`packages-${DEVICE}.txt\`（$(wc -l < "upload/packages-${DEVICE}.txt") 项，含机型默认包）"
             echo

@@ -1,0 +1,26 @@
+#!/bin/sh
+# ============ 1. 默认关闭所有 WiFi radio ============
+for r in $(uci -q show wireless 2>/dev/null | grep -oE '^wireless\.radio[0-9]+' | sort -u); do
+	uci -q set "$r.disabled=1"
+done
+uci -q commit wireless
+
+# ============ 2. AP 默认 LAN IP = 192.168.2.5 ============
+uci -q set network.lan.ipaddr='192.168.2.5'
+uci -q commit network
+
+# ============ 3. 第一个 U 盘 /dev/sda1 自动挂载到 /opt ============
+if command -v block >/dev/null 2>&1; then
+    mkdir -p /opt          # 先保证挂载点存在，即使后面 uci 出错也不影响 /opt 可用
+    touch /etc/config/fstab
+    while uci -q delete fstab.optmount; do :; done
+    uci set fstab.optmount=mount
+    uci set fstab.optmount.device='/dev/sda1'
+    uci set fstab.optmount.target='/opt'
+    uci set fstab.optmount.fstype='auto'
+    uci set fstab.optmount.options='rw,noatime'
+    uci set fstab.optmount.enabled='1'
+    uci commit fstab
+fi
+
+exit 0
