@@ -72,7 +72,7 @@ ZWRT-Build/
 - **插件**：AP 只读 `plugins-p.conf`，非 AP 只读 `plugins.conf`；两者都仍可叠加 `plugins-<机型>.conf`（优先级最高）。当前 `plugins-p.conf` 是 `plugins.conf` 的副本，可按需删减。
 - **rootfs 文件**：AP 先拷 `files/` 但跳过 `etc/uci-defaults/99-zwrt-luci-defaults`，再叠加 `files-p/`，因此 rootfs 里只有一份 `99-zwrt-p-luci-defaults`（LAN IP 为 `192.168.2.5`，而路由机型为 `192.168.2.1`），不会出现两份 uci-defaults 同时运行。后续 AP 专属的 network / firewall 等文件也直接放 `files-p/`。
 - **WiFi**：AP 脚本按 G7615TV2 的 PCIe 路径与 `macaddr_base` 重建 `wireless`，默认**仅开启 5G**（`radio1`：channel 48 / HE160 / SSID `ChinaNetHome`，密码为占位符 `CHANGE-ME-WIFI-KEY`，刷机后需自行修改），2.4G `radio0` 保持关闭。
-- **发布说明**：标注「模式」、实际使用的插件清单文件，并从对应脚本提取管理地址。
+- **产物与发布**：AP 的 artifact 与 Release tag/名称带 `-ap` 后缀（如 `zte_g7615tv2-ap-270102-1215`），路由模式保持原格式（如 `zte_g7615tv2-270102-1215`）；两者历史分开，各保留最近 2 份。发布说明内标注「模式」、实际使用的插件清单文件，并从对应脚本提取管理地址。
 
 **为什么不在一个 `99-zwrt-luci-defaults` 里用 if 判断 AP？** 该脚本是在设备上首次启动时执行的，运行时并不知道自己是哪个 profile 编出来的。要单文件分支，就得在构建期往 rootfs 烤一个标记文件（如 `/etc/zwrt-ap`）让脚本读取，或者在脚本里硬编码 AP 机型名单——后者会和 `ap-devices.conf` 形成两份需要同步维护的清单。独立 `files-p/` 覆盖层把差异留在构建期，脚本保持简单，也方便以后扩展其他 AP 专属配置。
 
