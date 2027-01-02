@@ -22,7 +22,7 @@ set wireless.default_radio0='wifi-iface'
 set wireless.default_radio0.device='radio0'
 set wireless.default_radio0.network='lan'
 set wireless.default_radio0.mode='ap'
-set wireless.default_radio0.ssid='ZWRT-2G'
+set wireless.default_radio0.ssid='MERCURY_Home'
 set wireless.default_radio0.encryption='none'
 set wireless.default_radio0.disabled='0'
 
